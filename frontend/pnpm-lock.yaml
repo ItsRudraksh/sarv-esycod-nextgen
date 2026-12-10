@@ -35,6 +35,9 @@ importers:
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
+      html5-qrcode:
+        specifier: ^2.3.9
+        version: 2.3.9
       lucide-react:
         specifier: ^0.500.0
         version: 0.500.0(react@19.3.1)
@@ -750,6 +753,9 @@ packages:
 
   graceful-fs@4.2.12:
     resolution: {integrity: sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw==}
+
+  html5-qrcode@2.3.9:
+    resolution: {integrity: sha512-ZzaXRSeaFpdjzaqMpGPEsBLe3eQx+1hpjyFQMhzLcQ/vgdZ1TqAxrtr9tftcRTeAmi7ajfIR1gqups+NN0Kf9w==}
 
   isbot@5.2.5:
     resolution: {integrity: sha512-gspMa/NLiRYqjwiqbvtnUdqNTkeERrELY3L8ZmVmpqiX0k28zyu9mrMYNNQACbhUhIVaD4kVlTmoCIb0/9FUFA==}
@@ -1656,6 +1662,8 @@ snapshots:
   get-nonce@1.0.1: {}
 
   graceful-fs@4.2.12: {}
+
+  html5-qrcode@2.3.9: {}
 
   isbot@5.2.5: {}
 

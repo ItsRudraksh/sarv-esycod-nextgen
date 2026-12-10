@@ -251,66 +251,56 @@ async function mockPhase2Api(page: Page) {
   });
 }
 
-const TARGET_VIEWPORTS = [
-  { name: 'Outer Folded (382x580)', width: 382, height: 580, expectDualPane: false },
-  { name: 'Inner Portrait (669x867)', width: 669, height: 867, expectDualPane: false },
-  { name: 'Inner Landscape (951x585)', width: 951, height: 585, expectDualPane: true },
-  { name: 'Desktop (1440x900)', width: 1440, height: 900, expectDualPane: true },
-];
-
 test.describe('Phase 2 Batches & Checklists Responsive Suite', () => {
-  for (const vp of TARGET_VIEWPORTS) {
-    test(`renders /batches & /checklists cleanly at ${vp.name} with zero horizontal overflow`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
-      await mockPhase2Api(page);
+  test('renders /batches & /checklists cleanly with zero horizontal overflow', async ({ page }) => {
+    const vp = page.viewportSize() ?? { width: 1440, height: 900 };
+    const expectDualPane = vp.width >= 900;
+    await mockPhase2Api(page);
 
-      // 1. Verify /batches
-      await page.goto('/batches');
-      await expect(
-        page.getByRole('heading', { name: /batch manufacturing & qa queue/i }),
-      ).toBeVisible();
-      await expect(page.getByText('SB26-001').first()).toBeVisible();
+    // 1. Verify /batches
+    await page.goto('/batches');
+    await expect(
+      page.getByRole('heading', { name: /batch manufacturing & qa queue/i }),
+    ).toBeVisible();
+    await expect(page.getByText('SB26-001').locator('visible=true').first()).toBeVisible();
 
-      const batchesOverflow = await page.evaluate(() => ({
-        scrollWidth: document.documentElement.scrollWidth,
-        innerWidth: window.innerWidth,
-      }));
-      expect(batchesOverflow.scrollWidth).toBeLessThanOrEqual(batchesOverflow.innerWidth);
+    const batchesOverflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(batchesOverflow.scrollWidth).toBeLessThanOrEqual(batchesOverflow.innerWidth);
 
-      // Select batch to inspect QA panel
-      const inspectBtn = page.getByRole('button', { name: /inspect|qa review/i }).first();
-      await inspectBtn.click();
+    // Select batch to inspect QA panel
+    const inspectBtn = page.getByRole('button', { name: /inspect|qa review/i }).locator('visible=true').first();
+    await inspectBtn.click();
 
-      if (vp.expectDualPane) {
-        const gutter = page.getByTestId('fold-gutter');
-        await expect(gutter).toBeVisible();
-        const gutterBox = await gutter.boundingBox();
-        expect(gutterBox).not.toBeNull();
-        expect(Math.round(gutterBox!.width)).toBe(28);
-      } else {
-        await expect(page.getByRole('dialog')).toBeVisible();
-      }
+    if (expectDualPane) {
+      const gutter = page.getByTestId('fold-gutter');
+      await expect(gutter).toBeVisible();
+      const gutterBox = await gutter.boundingBox();
+      expect(gutterBox).not.toBeNull();
+      expect(Math.round(gutterBox!.width)).toBe(28);
+    } else {
+      await expect(page.getByRole('dialog')).toBeVisible();
+    }
 
-      const detailOverflow = await page.evaluate(() => ({
-        scrollWidth: document.documentElement.scrollWidth,
-        innerWidth: window.innerWidth,
-      }));
-      expect(detailOverflow.scrollWidth).toBeLessThanOrEqual(detailOverflow.innerWidth);
+    const detailOverflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(detailOverflow.scrollWidth).toBeLessThanOrEqual(detailOverflow.innerWidth);
 
-      // 2. Verify /checklists
-      await page.goto('/checklists');
-      await expect(
-        page.getByRole('heading', { name: /qa checklist templates/i }),
-      ).toBeVisible();
-      await expect(page.getByText('Container seal integrity verified').first()).toBeVisible();
+    // 2. Verify /checklists
+    await page.goto('/checklists');
+    await expect(
+      page.getByRole('heading', { name: /qa checklist templates/i }),
+    ).toBeVisible();
+    await expect(page.getByText('Container seal integrity verified').locator('visible=true').first()).toBeVisible();
 
-      const checklistsOverflow = await page.evaluate(() => ({
-        scrollWidth: document.documentElement.scrollWidth,
-        innerWidth: window.innerWidth,
-      }));
-      expect(checklistsOverflow.scrollWidth).toBeLessThanOrEqual(checklistsOverflow.innerWidth);
-    });
-  }
+    const checklistsOverflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(checklistsOverflow.scrollWidth).toBeLessThanOrEqual(checklistsOverflow.innerWidth);
+  });
 });

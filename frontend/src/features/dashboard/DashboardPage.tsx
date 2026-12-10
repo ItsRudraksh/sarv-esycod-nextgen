@@ -57,7 +57,7 @@ const ROADMAP_PHASES: PhaseItem[] = [
     phase: 'Phase 3',
     title: 'Ed25519 QR Engine & Print Center',
     scope: '14-field signed QR codes, public /verify portal, PDF & Zebra ZPL audited prints.',
-    status: 'queued',
+    status: 'active',
   },
   {
     phase: 'Phase 4',
@@ -184,7 +184,7 @@ export function DashboardPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="cyan">Phase 2 Active</Badge>
+            <Badge variant="cyan">Phase 3 Active</Badge>
             <span className="font-mono-tabular text-xs text-muted-foreground">
               M/s Sarv Biolabs Private Limited
             </span>
@@ -321,7 +321,7 @@ export function DashboardPage() {
           <CardHeader>
             <CardTitle>Quick Actions</CardTitle>
             <CardDescription>
-              Direct entry points into controlled Phase 1 &amp; Phase 2 modules.
+              Direct entry points into controlled Phase 1, Phase 2 &amp; Phase 3 modules.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2.5">

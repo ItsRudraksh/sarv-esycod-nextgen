@@ -9,6 +9,8 @@ import {
   Lock,
   PackageCheck,
   Pencil,
+  Printer,
+  ScanLine,
   Save,
   Send,
   ShieldCheck,

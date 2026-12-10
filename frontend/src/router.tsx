@@ -15,6 +15,9 @@ import {
 } from "./features/batches/BatchListPage";
 import { BatchWorkbenchPage } from "./features/batches/BatchWorkbenchPage";
 import { ChecklistsPage } from "./features/checklists/ChecklistsPage";
+import { PrintCenterPage } from "./features/print/PrintCenterPage";
+import { ScannerPage } from "./features/scanner/ScannerPage";
+import { PublicVerifyPage } from "./features/verify/PublicVerifyPage";
 import { DashboardPage } from "./features/dashboard/DashboardPage";
 import { CatalogPage } from "./features/master-data/CatalogPage";
 import { ManufacturersPage } from "./features/master-data/ManufacturersPage";
@@ -109,6 +112,27 @@ const batchEditRoute = createRoute({
   component: BatchWorkbenchPage,
 });
 
+const batchPrintRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: "/batches/$batchId/print",
+  component: PrintCenterPage,
+});
+
+const batchScanRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: "/batches/$batchId/scan",
+  component: ScannerPage,
+});
+
+const publicVerifyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/verify/$sscc",
+  validateSearch: (search: Record<string, unknown>): { s?: string } => ({
+    s: typeof search.s === "string" ? search.s : undefined,
+  }),
+  component: PublicVerifyPage,
+});
+
 const checklistsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: "/checklists",
@@ -146,11 +170,14 @@ const usersRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
+  publicVerifyRoute,
   appLayoutRoute.addChildren([
     dashboardRoute,
     batchesRoute,
     batchNewRoute,
     batchEditRoute,
+    batchPrintRoute,
+    batchScanRoute,
     checklistsRoute,
     productsRoute,
     manufacturersRoute,

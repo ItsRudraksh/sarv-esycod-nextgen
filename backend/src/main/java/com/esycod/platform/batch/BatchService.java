@@ -17,6 +17,7 @@ import com.esycod.platform.masterdata.Product;
 import com.esycod.platform.masterdata.ProductRepository;
 import com.esycod.platform.masterdata.Uom;
 import com.esycod.platform.masterdata.UomRepository;
+import com.esycod.platform.qr.Ed25519QrSigner;
 import com.esycod.platform.security.ElectronicSignatureDto;
 import com.esycod.platform.security.ElectronicSignatureService;
 import com.esycod.platform.security.EsycodUserDetails;
@@ -53,6 +54,7 @@ public class BatchService {
     private final ChecklistService checklistService;
     private final ElectronicSignatureService electronicSignatureService;
     private final AuditService auditService;
+    private final Ed25519QrSigner ed25519QrSigner;
 
     public BatchService(
             BatchRepository batchRepository,
@@ -64,7 +66,8 @@ public class BatchService {
             WeightPrecisionValidator weightPrecisionValidator,
             ChecklistService checklistService,
             ElectronicSignatureService electronicSignatureService,
-            AuditService auditService
+            AuditService auditService,
+            Ed25519QrSigner ed25519QrSigner
     ) {
         this.batchRepository = batchRepository;
         this.batchContainerRepository = batchContainerRepository;
@@ -76,6 +79,7 @@ public class BatchService {
         this.checklistService = checklistService;
         this.electronicSignatureService = electronicSignatureService;
         this.auditService = auditService;
+        this.ed25519QrSigner = ed25519QrSigner;
     }
 
     @Transactional(readOnly = true)
@@ -240,6 +244,15 @@ public class BatchService {
         batch.setUpdatedBy(actor.getId());
         Batch saved = batchRepository.save(batch);
 
+        for (BatchContainer container : activeContainers) {
+            String canonicalQr = ed25519QrSigner.buildCanonicalPayload(saved, container);
+            String signature = ed25519QrSigner.signPayload(canonicalQr);
+            container.setQrPayload(canonicalQr + "|SIG=" + signature);
+            container.setQrSignatureB64url(signature);
+            container.setQrKeyId(ed25519QrSigner.getKeyId());
+        }
+        batchContainerRepository.saveAll(activeContainers);
+
         Map<String, Object> canonicalPayload = buildCanonicalSnapshot(saved, containers);
         electronicSignatureService.signAndRecord(
                 actor,
@@ -362,6 +375,15 @@ public class BatchService {
         batch.setQaApprovedAt(Instant.now());
         batch.setUpdatedBy(actor.getId());
         Batch saved = batchRepository.save(batch);
+
+        for (BatchContainer container : activeContainers) {
+            String canonicalQr = ed25519QrSigner.buildCanonicalPayload(saved, container);
+            String signature = ed25519QrSigner.signPayload(canonicalQr);
+            container.setQrPayload(canonicalQr + "|SIG=" + signature);
+            container.setQrSignatureB64url(signature);
+            container.setQrKeyId(ed25519QrSigner.getKeyId());
+        }
+        batchContainerRepository.saveAll(activeContainers);
 
         Map<String, Object> canonicalPayload = buildCanonicalSnapshot(saved, containers);
         electronicSignatureService.signAndRecord(

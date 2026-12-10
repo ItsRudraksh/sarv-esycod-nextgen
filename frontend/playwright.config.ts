@@ -5,6 +5,12 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:5173',
   },
+  webServer: {
+    command: 'pnpm dev',
+    url: 'http://localhost:5173',
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
   projects: [
     { name: 'iphone-duo-outer-portrait',  use: { viewport: { width: 382, height: 580 }, hasTouch: true } },
     { name: 'iphone-duo-outer-landscape', use: { viewport: { width: 594, height: 368 }, hasTouch: true } },

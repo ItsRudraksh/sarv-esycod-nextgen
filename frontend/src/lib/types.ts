@@ -413,3 +413,90 @@ export interface BatchChecklistResponseInput {
 export interface SaveBatchChecklistsPayload {
   responses: BatchChecklistResponseInput[];
 }
+
+
+/* ==========================================================================
+ * Phase 3 — Ed25519 Signed QR Engine, Print Center & Verification
+ * ========================================================================== */
+
+export type PrintType = 'LABEL_PDF' | 'LABEL_ZPL' | 'PACKING_SLIP';
+
+export interface PrintEvent {
+  id: number;
+  batchId: number;
+  printType: PrintType;
+  copyNumber: number;
+  isReprint: boolean;
+  reprintReason: string | null;
+  esigId: number | null;
+  printedBy: number;
+  printedByName: string;
+  ipAddress: string | null;
+  printedAt: string;
+}
+
+export interface PrintRequestPayload {
+  printType: PrintType;
+  specimenCopy?: boolean;
+  password?: string;
+  meaning?: string;
+  reprintReason?: string;
+}
+
+export interface ContainerQrPayload {
+  containerId: number;
+  containerNo: string;
+  sscc: string;
+  qrPayload: string;
+  qrSignatureB64url: string;
+  qrKeyId: string;
+  verifyPath: string;
+}
+
+export type QrMatchStatus = 'MATCHED' | 'MISMATCH' | 'INVALID_SIGNATURE';
+
+export interface QrVerification {
+  id: number;
+  batchId: number;
+  containerId: number;
+  containerNo: string;
+  scannedSscc: string;
+  scannedUpic: string;
+  scannedBatchNo: string;
+  signatureValid: boolean;
+  matchStatus: QrMatchStatus;
+  proofSha256: string | null;
+  verifiedBy: number;
+  verifiedByName: string;
+  ipAddress: string | null;
+  verifiedAt: string;
+}
+
+export interface QrVerifyPayload {
+  qrPayload: string;
+  proofWebpBase64?: string;
+}
+
+export interface PublicVerifyResponse {
+  valid: boolean;
+  status: 'AUTHENTIC' | 'INVALID_SIGNATURE' | 'NOT_FOUND' | 'SCRAPPED';
+  sscc: string;
+  upic: string | null;
+  batchNo: string | null;
+  productName: string | null;
+  productCode: string | null;
+  manufacturerName: string | null;
+  drugLicenseNo: string | null;
+  mfgDate: string | null;
+  expiryDate: string | null;
+  retestDate: string | null;
+  containerNo: string | null;
+  containerTypeLabel: string | null;
+  grossWeight: number | null;
+  netWeight: number | null;
+  uomCode: string | null;
+  storageCondition: string | null;
+  batchStatusLabel: string | null;
+  keyId: string | null;
+  verifiedAt: string;
+}

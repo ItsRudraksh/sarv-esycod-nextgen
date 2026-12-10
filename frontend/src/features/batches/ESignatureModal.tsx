@@ -17,7 +17,7 @@ import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { Textarea } from '../../components/ui/textarea';
 
-export type ESignatureActionType = 'submit-qa' | 'approve' | 'scrap';
+export type ESignatureActionType = 'submit-qa' | 'approve' | 'scrap' | 'reprint';
 
 export interface ESignatureModalProps {
   open: boolean;
@@ -70,6 +70,16 @@ const ACTION_CONFIG: Record<
     confirmLabel: 'Sign & Scrap Batch',
     reasonRequired: true,
     reasonPlaceholder: 'Provide mandatory deviation / scrap justification…',
+  },
+  reprint: {
+    title: 'Authorize Controlled Label Reprint',
+    badgeLabel: 'Reprint Control Signature',
+    badgeVariant: 'destructive',
+    meaning:
+      'I authorize this controlled reprint under 21 CFR Part 11 and attest that the documented reason is accurate.',
+    confirmLabel: 'Sign & Download Reprint',
+    reasonRequired: true,
+    reasonPlaceholder: 'Mandatory reprint reason (e.g., damaged drum label, printer ribbon jam)…',
   },
 };
 
