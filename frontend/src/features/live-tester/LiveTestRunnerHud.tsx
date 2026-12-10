@@ -143,7 +143,7 @@ export function LiveTestRunnerHud() {
       {/* Progress Strip */}
       <div className="h-1.5 w-full bg-surface-subtle">
         <div
-          className={`h-full transition-all duration-300 ${
+          className={`h-full transition-[width] duration-300 ease-out ${
             failed > 0 ? 'bg-destructive' : 'bg-primary'
           }`}
           style={{ width: `${pct}%` }}

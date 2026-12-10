@@ -1,9 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
+import { useForm } from '@tanstack/react-form';
 import { Building2, Globe, Mail, MapPin, Pencil, Phone, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { ApiError } from '../../lib/api';
 import type { Manufacturer, ManufacturerPayload } from '../../lib/types';
+import { useSaveShortcut } from '../../hooks/useSaveShortcut';
 import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
 import {
@@ -13,6 +15,7 @@ import {
   CardHeader,
   CardTitle,
 } from '../../components/ui/card';
+import { Checkbox } from '../../components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -87,19 +90,59 @@ export function ManufacturersPage() {
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Manufacturer | null>(null);
-  const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const form = useForm({
+    defaultValues: EMPTY_FORM,
+    onSubmit: async ({ value }) => {
+      setFormError(null);
+
+      const parsed = manufacturerSchema.safeParse(value);
+      if (!parsed.success) {
+        setFormError(parsed.error.issues[0]?.message ?? 'Please check required fields.');
+        return;
+      }
+
+      const payload: ManufacturerPayload = {
+        name: value.name.trim(),
+        drugLicenseNo: toNull(value.drugLicenseNo),
+        gstNo: toNull(value.gstNo),
+        gs1CompanyPrefix: toNull(value.gs1CompanyPrefix),
+        labelFormatNo: toNull(value.labelFormatNo),
+        packingFormatNo: toNull(value.packingFormatNo),
+        checklistFormatNo: toNull(value.checklistFormatNo),
+        address: toNull(value.address),
+        contactNo: toNull(value.contactNo),
+        email: toNull(value.email),
+        website: toNull(value.website),
+        remarks: toNull(value.remarks),
+        isActive: value.isActive,
+      };
+
+      try {
+        await saveMutation.mutateAsync({ id: editing?.id, payload });
+        toast.success(editing ? 'Manufacturer updated' : 'Manufacturer created');
+        setDialogOpen(false);
+      } catch (err) {
+        setFormError(err instanceof ApiError ? err.detail : 'Unable to save manufacturer.');
+      }
+    },
+  });
+
+  useSaveShortcut(() => {
+    void form.handleSubmit();
+  }, dialogOpen && !saveMutation.isPending);
 
   function openCreate() {
     setEditing(null);
-    setForm(EMPTY_FORM);
+    form.reset(EMPTY_FORM);
     setFormError(null);
     setDialogOpen(true);
   }
 
   function openEdit(item: Manufacturer) {
     setEditing(item);
-    setForm({
+    form.reset({
       name: item.name,
       drugLicenseNo: item.drugLicenseNo ?? '',
       gstNo: item.gstNo ?? '',
@@ -118,43 +161,8 @@ export function ManufacturersPage() {
     setDialogOpen(true);
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setFormError(null);
-
-    const parsed = manufacturerSchema.safeParse(form);
-    if (!parsed.success) {
-      setFormError(parsed.error.issues[0]?.message ?? 'Please check required fields.');
-      return;
-    }
-
-    const payload: ManufacturerPayload = {
-      name: form.name.trim(),
-      drugLicenseNo: toNull(form.drugLicenseNo),
-      gstNo: toNull(form.gstNo),
-      gs1CompanyPrefix: toNull(form.gs1CompanyPrefix),
-      labelFormatNo: toNull(form.labelFormatNo),
-      packingFormatNo: toNull(form.packingFormatNo),
-      checklistFormatNo: toNull(form.checklistFormatNo),
-      address: toNull(form.address),
-      contactNo: toNull(form.contactNo),
-      email: toNull(form.email),
-      website: toNull(form.website),
-      remarks: toNull(form.remarks),
-      isActive: form.isActive,
-    };
-
-    try {
-      await saveMutation.mutateAsync({ id: editing?.id, payload });
-      toast.success(editing ? 'Manufacturer updated' : 'Manufacturer created');
-      setDialogOpen(false);
-    } catch (err) {
-      setFormError(err instanceof ApiError ? err.detail : 'Unable to save manufacturer.');
-    }
-  }
-
   return (
-    <div className="space-y-6">
+    <div className="@container space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
@@ -181,7 +189,7 @@ export function ManufacturersPage() {
       )}
 
       {isLoading ? (
-        <div className="grid grid-cols-1 gap-4 @2xl/main:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
           {[1, 2].map((n) => (
             <div
               key={n}
@@ -204,7 +212,7 @@ export function ManufacturersPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-4 @2xl/main:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
           {manufacturers.map((site) => (
             <Card key={site.id} className="flex flex-col justify-between">
               <CardHeader className="pb-3">
@@ -310,13 +318,13 @@ export function ManufacturersPage() {
         </div>
       )}
 
-      {/* Create / Edit Manufacturer Dialog */}
+      {/* Create / Edit Manufacturer Dialog (TanStack Form + Ctrl+S) */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>{editing ? 'Edit Manufacturer' : 'Add Manufacturer'}</DialogTitle>
             <DialogDescription>
-              Maintain regulatory licences, GS1 prefixes, and document control format numbers.
+              Maintain regulatory licences, GS1 prefixes, and document control format numbers. Press Ctrl+S to save.
             </DialogDescription>
           </DialogHeader>
 
@@ -329,147 +337,204 @@ export function ManufacturersPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              void form.handleSubmit();
+            }}
+            className="mt-4 space-y-4"
+          >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="mfr-name">Manufacturer Name *</Label>
-                <Input
-                  id="mfr-name"
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="M/s Sarv Biolabs Private Limited"
-                  required
-                />
-              </div>
+              <form.Field name="name">
+                {(field) => (
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label htmlFor="mfr-name">Manufacturer Name *</Label>
+                    <Input
+                      id="mfr-name"
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      placeholder="M/s Sarv Biolabs Private Limited"
+                      required
+                    />
+                  </div>
+                )}
+              </form.Field>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="mfr-lic">Drug Licence No.</Label>
-                <Input
-                  id="mfr-lic"
-                  className="font-mono-tabular"
-                  value={form.drugLicenseNo}
-                  onChange={(e) => setForm({ ...form, drugLicenseNo: e.target.value })}
-                  placeholder="S-MNB/08/07"
-                />
-              </div>
+              <form.Field name="drugLicenseNo">
+                {(field) => (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="mfr-lic">Drug Licence No.</Label>
+                    <Input
+                      id="mfr-lic"
+                      className="font-mono-tabular"
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      placeholder="S-MNB/08/07"
+                    />
+                  </div>
+                )}
+              </form.Field>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="mfr-gst">GSTIN</Label>
-                <Input
-                  id="mfr-gst"
-                  className="font-mono-tabular"
-                  value={form.gstNo}
-                  onChange={(e) => setForm({ ...form, gstNo: e.target.value })}
-                  placeholder="02AAICS6960Q1ZQ"
-                />
-              </div>
+              <form.Field name="gstNo">
+                {(field) => (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="mfr-gst">GSTIN</Label>
+                    <Input
+                      id="mfr-gst"
+                      className="font-mono-tabular"
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      placeholder="02AAICS6960Q1ZQ"
+                    />
+                  </div>
+                )}
+              </form.Field>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="mfr-gs1">GS1 Company Prefix</Label>
-                <Input
-                  id="mfr-gs1"
-                  className="font-mono-tabular"
-                  value={form.gs1CompanyPrefix}
-                  onChange={(e) => setForm({ ...form, gs1CompanyPrefix: e.target.value })}
-                  placeholder="AAICS6960Q"
-                />
-              </div>
+              <form.Field name="gs1CompanyPrefix">
+                {(field) => (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="mfr-gs1">GS1 Company Prefix</Label>
+                    <Input
+                      id="mfr-gs1"
+                      className="font-mono-tabular"
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      placeholder="AAICS6960Q"
+                    />
+                  </div>
+                )}
+              </form.Field>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="mfr-label-fmt">Label Format No.</Label>
-                <Input
-                  id="mfr-label-fmt"
-                  className="font-mono-tabular"
-                  value={form.labelFormatNo}
-                  onChange={(e) => setForm({ ...form, labelFormatNo: e.target.value })}
-                  placeholder="Format No: F/QA/058/02-02"
-                />
-              </div>
+              <form.Field name="labelFormatNo">
+                {(field) => (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="mfr-label-fmt">Label Format No.</Label>
+                    <Input
+                      id="mfr-label-fmt"
+                      className="font-mono-tabular"
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      placeholder="Format No: F/QA/058/02-02"
+                    />
+                  </div>
+                )}
+              </form.Field>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="mfr-packing-fmt">Packing Format No.</Label>
-                <Input
-                  id="mfr-packing-fmt"
-                  className="font-mono-tabular"
-                  value={form.packingFormatNo}
-                  onChange={(e) => setForm({ ...form, packingFormatNo: e.target.value })}
-                />
-              </div>
+              <form.Field name="packingFormatNo">
+                {(field) => (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="mfr-packing-fmt">Packing Format No.</Label>
+                    <Input
+                      id="mfr-packing-fmt"
+                      className="font-mono-tabular"
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                    />
+                  </div>
+                )}
+              </form.Field>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="mfr-check-fmt">Checklist Format No.</Label>
-                <Input
-                  id="mfr-check-fmt"
-                  className="font-mono-tabular"
-                  value={form.checklistFormatNo}
-                  onChange={(e) => setForm({ ...form, checklistFormatNo: e.target.value })}
-                />
-              </div>
+              <form.Field name="checklistFormatNo">
+                {(field) => (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="mfr-check-fmt">Checklist Format No.</Label>
+                    <Input
+                      id="mfr-check-fmt"
+                      className="font-mono-tabular"
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                    />
+                  </div>
+                )}
+              </form.Field>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="mfr-contact">Contact No.</Label>
-                <Input
-                  id="mfr-contact"
-                  className="font-mono-tabular"
-                  value={form.contactNo}
-                  onChange={(e) => setForm({ ...form, contactNo: e.target.value })}
-                />
-              </div>
+              <form.Field name="contactNo">
+                {(field) => (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="mfr-contact">Contact No.</Label>
+                    <Input
+                      id="mfr-contact"
+                      className="font-mono-tabular"
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                    />
+                  </div>
+                )}
+              </form.Field>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="mfr-email">Email</Label>
-                <Input
-                  id="mfr-email"
-                  type="email"
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  placeholder="qa@sarvbiolabs.com"
-                />
-              </div>
+              <form.Field name="email">
+                {(field) => (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="mfr-email">Email</Label>
+                    <Input
+                      id="mfr-email"
+                      type="email"
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      placeholder="qa@sarvbiolabs.com"
+                    />
+                  </div>
+                )}
+              </form.Field>
 
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="mfr-website">Website</Label>
-                <Input
-                  id="mfr-website"
-                  value={form.website}
-                  onChange={(e) => setForm({ ...form, website: e.target.value })}
-                  placeholder="https://sarvbiolabs.com"
-                />
-              </div>
+              <form.Field name="website">
+                {(field) => (
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label htmlFor="mfr-website">Website</Label>
+                    <Input
+                      id="mfr-website"
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      placeholder="https://sarvbiolabs.com"
+                    />
+                  </div>
+                )}
+              </form.Field>
 
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="mfr-address">Site Address</Label>
-                <Textarea
-                  id="mfr-address"
-                  value={form.address}
-                  onChange={(e) => setForm({ ...form, address: e.target.value })}
-                  rows={2}
-                />
-              </div>
+              <form.Field name="address">
+                {(field) => (
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label htmlFor="mfr-address">Site Address</Label>
+                    <Textarea
+                      id="mfr-address"
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      rows={2}
+                    />
+                  </div>
+                )}
+              </form.Field>
 
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="mfr-remarks">Remarks</Label>
-                <Textarea
-                  id="mfr-remarks"
-                  value={form.remarks}
-                  onChange={(e) => setForm({ ...form, remarks: e.target.value })}
-                  rows={2}
-                />
-              </div>
+              <form.Field name="remarks">
+                {(field) => (
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label htmlFor="mfr-remarks">Remarks</Label>
+                    <Textarea
+                      id="mfr-remarks"
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      rows={2}
+                    />
+                  </div>
+                )}
+              </form.Field>
 
-              <div className="sm:col-span-2">
-                <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-border bg-surface px-3.5 py-2">
-                  <input
-                    type="checkbox"
-                    checked={form.isActive}
-                    onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
-                    className="size-4 accent-primary"
-                  />
-                  <span className="text-sm font-medium text-foreground">
-                    Active manufacturing site
-                  </span>
-                </label>
-              </div>
+              <form.Field name="isActive">
+                {(field) => (
+                  <div className="sm:col-span-2">
+                    <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-border bg-surface px-3.5 py-2">
+                      <Checkbox
+                        checked={field.state.value}
+                        onCheckedChange={(checked) => field.handleChange(checked === true)}
+                      />
+                      <span className="text-sm font-medium text-foreground">
+                        Active manufacturing site
+                      </span>
+                    </label>
+                  </div>
+                )}
+              </form.Field>
             </div>
 
             <DialogFooter>

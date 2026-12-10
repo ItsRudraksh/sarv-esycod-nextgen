@@ -290,7 +290,7 @@ export function BatchListPage() {
   const showDualPane = selectedBatchId !== null;
 
   return (
-    <div className="space-y-5">
+    <div className="@container space-y-5">
       {/* Page Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">

@@ -11,3 +11,9 @@ esycod:
   security:
     csrf-cookie-secure: true
     hsts-enabled: true
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

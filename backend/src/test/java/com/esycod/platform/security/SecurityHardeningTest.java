@@ -4,6 +4,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import com.esycod.platform.org.Department;
+import com.esycod.platform.org.UserAccount;
+import com.esycod.platform.org.UserGroup;
+import com.esycod.platform.verification.VerificationController;
+import com.esycod.platform.verification.VerificationDtos.QrVerifyRequest;
+import jakarta.servlet.http.HttpServletRequest;
+import java.lang.reflect.Method;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 
 import com.esycod.platform.common.GlobalExceptionHandler;
 import com.esycod.platform.common.TextSanitizer;
@@ -73,5 +83,53 @@ class SecurityHardeningTest {
                 TextSanitizer.sanitizePlainText("  Paracetamol IP (Store < 25°C, NMT 60% RH)  ")
         );
         assertNull(TextSanitizer.sanitizePlainText(null));
+    }
+
+    @Test
+    void verifyQrEndpointDeclaresPreAuthorizeBatchManagementGuard() throws NoSuchMethodException {
+        Method method = VerificationController.class.getMethod(
+                "verifyQr",
+                Long.class,
+                QrVerifyRequest.class,
+                EsycodUserDetails.class,
+                HttpServletRequest.class
+        );
+        PreAuthorize preAuthorize = method.getAnnotation(PreAuthorize.class);
+        assertNotNull(preAuthorize, "verifyQr must declare @PreAuthorize");
+        assertEquals("@perm.canManageBatch(authentication)", preAuthorize.value());
+    }
+
+    @Test
+    void permissionEvaluatorBlocksViewOnlyFromBatchManagementAndAllowsOperators() {
+        PermissionEvaluatorBean evaluator = new PermissionEvaluatorBean();
+
+        assertFalse(evaluator.canManageBatch(authForGroup("VIEW_ONLY")));
+        assertTrue(evaluator.canManageBatch(authForGroup("EMPLOYEE")));
+        assertTrue(evaluator.canManageBatch(authForGroup("MANAGER")));
+        assertTrue(evaluator.canManageBatch(authForGroup("ADMIN")));
+    }
+
+    private UsernamePasswordAuthenticationToken authForGroup(String groupCode) {
+        UserGroup group = new UserGroup();
+        group.setId((short) 1);
+        group.setCode(groupCode);
+        group.setName(groupCode);
+
+        Department dept = new Department();
+        dept.setId(1L);
+        dept.setCode("PROD");
+        dept.setName("Production");
+
+        UserAccount account = new UserAccount();
+        account.setId(99L);
+        account.setEmail(groupCode.toLowerCase() + "@sarvbiolabs.com");
+        account.setDisplayName(groupCode + " User");
+        account.setPasswordHash("argon2-hash");
+        account.setGroup(group);
+        account.setDepartment(dept);
+        account.setActive(true);
+
+        EsycodUserDetails details = new EsycodUserDetails(account);
+        return new UsernamePasswordAuthenticationToken(details, null, details.getAuthorities());
     }
 }

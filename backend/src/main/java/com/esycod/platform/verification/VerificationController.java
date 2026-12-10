@@ -7,6 +7,7 @@ import com.esycod.platform.verification.VerificationDtos.QrVerifyRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -37,6 +38,7 @@ public class VerificationController {
         return verificationService.listVerifications(batchId);
     }
 
+    @PreAuthorize("@perm.canManageBatch(authentication)")
     @PostMapping("/api/v1/batches/{batchId}/verify-qr")
     public QrVerificationDto verifyQr(
             @PathVariable Long batchId,

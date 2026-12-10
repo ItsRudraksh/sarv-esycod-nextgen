@@ -75,3 +75,10 @@ pwsh .\scripts\migrate-legacy.ps1 -DryRun
 
 - [`00_PROJECT_MEMORY_AND_STATE.md`](./00_PROJECT_MEMORY_AND_STATE.md) — Complete codebase architecture ledger, API map, deployment inventory, lessons learned, and phase tracker.
 - [`AGENTS.md`](./AGENTS.md) — Repository engineering, security, 21 CFR Part 11, and iPhone Duo responsiveness constitution.
+
+
+### Phase 6 — Deep Audit Closure & Polish
+- **RBAC Guard**: `@PreAuthorize("@perm.canManageBatch(authentication)")` enforced on `POST /api/v1/batches/{batchId}/verify-qr`.
+- **PostgreSQL Sessions & OpenAPI**: `spring-boot-starter-session-jdbc` + Flyway `V2__phase6_spring_session_and_uoms.sql` (45 ISO UOMs + `SPRING_SESSION` tables) + `springdoc-openapi-starter-webmvc-ui` 3.2.1 (dev-only).
+- **Cross-Browser QR Scanner**: Native `BarcodeDetector` + automatic `html5-qrcode` fallback + printed label photo upload with WebP proof compression.
+- **Radix shadcn/ui & Emil/Impeccable Polish**: Full Radix `Checkbox`, `Label`, `Tabs`, `Select`, `active:scale-[0.97]` tactile press feedback, zero `transition-all`, `@container` queries, global `Ctrl+S` save shortcut, and `@tanstack/react-form` integration.

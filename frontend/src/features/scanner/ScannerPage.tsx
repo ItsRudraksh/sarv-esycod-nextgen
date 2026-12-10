@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Link, useParams } from '@tanstack/react-router';
+import { Html5Qrcode } from 'html5-qrcode';
 import {
   ArrowLeft,
   Camera,
   CameraOff,
   CheckCircle2,
+  ImageUp,
   Printer,
   ShieldAlert,
   ShieldCheck,
@@ -31,6 +33,9 @@ declare global {
   }
 }
 
+const FALLBACK_READER_ID = 'esycod-html5-qrcode-reader';
+const FILE_READER_ID = 'esycod-html5-qrcode-file';
+
 export function ScannerPage() {
   const params = useParams({ strict: false }) as { batchId?: string };
   const batchId = Number(params.batchId);
@@ -42,12 +47,16 @@ export function ScannerPage() {
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const html5ScannerRef = useRef<Html5Qrcode | null>(null);
 
   const [cameraActive, setCameraActive] = useState(false);
+  const [usingHtml5Fallback, setUsingHtml5Fallback] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [manualPayload, setManualPayload] = useState('');
   const [lastResult, setLastResult] = useState<QrVerification | null>(null);
+  const [decodingPhoto, setDecodingPhoto] = useState(false);
 
   const batch = detailQuery.data;
   const verifications = verificationsQuery.data ?? [];
@@ -61,40 +70,85 @@ export function ScannerPage() {
 
   useEffect(() => {
     return () => {
-      stopCamera();
+      void stopCamera();
     };
   }, []);
 
-  function stopCamera() {
+  async function stopCamera() {
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
     }
+    if (html5ScannerRef.current) {
+      try {
+        if (html5ScannerRef.current.isScanning) {
+          await html5ScannerRef.current.stop();
+        }
+        html5ScannerRef.current.clear();
+      } catch {
+        // Ignore cleanup errors on unmount
+      }
+      html5ScannerRef.current = null;
+    }
     setCameraActive(false);
+    setUsingHtml5Fallback(false);
   }
 
   async function startCamera() {
     setCameraError(null);
     if (!navigator.mediaDevices?.getUserMedia) {
-      setCameraError('Camera API unavailable in this browser. Use the Manual QR Payload Verification box below.');
+      setCameraError('Camera API unavailable in this browser. Upload a label photo or paste a signed QR payload below.');
       return;
     }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } },
-        audio: false,
-      });
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
+
+    // Use native BarcodeDetector on Chromium; fall back to html5-qrcode on Safari / iPhone Duo / Firefox
+    if (typeof window.BarcodeDetector === 'function') {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } },
+          audio: false,
+        });
+        streamRef.current = stream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play();
+        }
+        setUsingHtml5Fallback(false);
+        setCameraActive(true);
+        return;
+      } catch (err) {
+        setCameraError(
+          err instanceof Error
+            ? `Unable to access camera: ${err.message}. You can upload a label photo or paste a signed QR payload below.`
+            : 'Unable to access camera.',
+        );
+        return;
       }
+    }
+
+    try {
+      const scanner = new Html5Qrcode(FALLBACK_READER_ID);
+      html5ScannerRef.current = scanner;
+      setUsingHtml5Fallback(true);
+      await scanner.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 240, height: 240 } },
+        (decodedText) => {
+          void stopCamera();
+          setManualPayload(decodedText);
+          void submitVerification(decodedText);
+        },
+        () => {
+          // Ignore per-frame miss noise
+        },
+      );
       setCameraActive(true);
     } catch (err) {
+      setUsingHtml5Fallback(false);
       setCameraError(
         err instanceof Error
-          ? `Unable to access camera: ${err.message}. You can paste a signed QR payload below.`
-          : 'Unable to access camera.',
+          ? `Unable to start cross-browser QR scanner: ${err.message}. Use Upload Label Photo or paste the QR payload below.`
+          : 'Unable to start camera scanner.',
       );
     }
   }
@@ -102,7 +156,7 @@ export function ScannerPage() {
   function captureCompressedWebp(): string | undefined {
     const video = videoRef.current;
     const canvas = canvasRef.current;
-    if (!video || !canvas || !cameraActive || video.videoWidth === 0) {
+    if (!video || !canvas || !cameraActive || usingHtml5Fallback || video.videoWidth === 0) {
       return undefined;
     }
     const maxWidth = 640;
@@ -115,10 +169,79 @@ export function ScannerPage() {
     return canvas.toDataURL('image/webp', 0.72);
   }
 
+  async function compressFileToWebp(file: File): Promise<string | undefined> {
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+    try {
+      const bitmap = await createImageBitmap(file);
+      const maxWidth = 640;
+      const scale = Math.min(1, maxWidth / bitmap.width);
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        bitmap.close();
+        return undefined;
+      }
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      return canvas.toDataURL('image/webp', 0.72);
+    } catch {
+      return undefined;
+    }
+  }
+
+  async function handleLabelPhotoUpload(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    setDecodingPhoto(true);
+    try {
+      let decoded: string | null = null;
+
+      if (typeof window.BarcodeDetector === 'function') {
+        try {
+          const bitmap = await createImageBitmap(file);
+          const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+          const codes = await detector.detect(bitmap);
+          bitmap.close();
+          if (codes.length > 0 && codes[0].rawValue) {
+            decoded = codes[0].rawValue;
+          }
+        } catch {
+          // Fall through to html5-qrcode file decoder
+        }
+      }
+
+      if (!decoded) {
+        const fileScanner = new Html5Qrcode(FILE_READER_ID);
+        try {
+          decoded = await fileScanner.scanFile(file, false);
+        } finally {
+          fileScanner.clear();
+        }
+      }
+
+      if (!decoded) {
+        toast.error('No QR code detected in the uploaded label photo.');
+        return;
+      }
+
+      const proofWebpBase64 = await compressFileToWebp(file);
+      setManualPayload(decoded);
+      await submitVerification(decoded, proofWebpBase64);
+    } catch {
+      toast.error('Unable to decode QR code from uploaded image. Ensure the label QR is sharp and well-lit.');
+    } finally {
+      setDecodingPhoto(false);
+    }
+  }
+
   async function scanFromCameraFrame() {
-    if (!videoRef.current || !cameraActive) return;
+    if (!videoRef.current || !cameraActive || usingHtml5Fallback) return;
     if (!window.BarcodeDetector) {
-      toast.info('Native BarcodeDetector is not enabled in this browser; paste the QR string below.');
+      toast.info('Native BarcodeDetector is not enabled; upload a label photo or paste the QR string below.');
       return;
     }
     try {
@@ -182,7 +305,7 @@ export function ScannerPage() {
   }
 
   return (
-    <div className="mx-auto min-h-dvh max-w-5xl space-y-6 p-4 safe-area-bottom sm:p-6">
+    <div className="@container mx-auto min-h-dvh max-w-5xl space-y-6 p-4 safe-area-bottom sm:p-6">
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
@@ -202,7 +325,7 @@ export function ScannerPage() {
             QR Verification Scanner — <span className="font-mono text-primary">{batch.batchNo}</span>
           </h1>
           <p className="text-sm text-muted-foreground">
-            Verify Ed25519 signed container labels. Once all active containers match, the batch automatically transitions to <strong>VERIFIED</strong>.
+            Verify Ed25519 signed container labels via live camera, uploaded label photo, or manual payload. Once all active containers match, the batch automatically transitions to <strong>VERIFIED</strong>.
           </p>
         </div>
 
@@ -243,16 +366,16 @@ export function ScannerPage() {
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Camera Scanner Panel */}
+      <div className="grid gap-6 @3xl:grid-cols-2">
+        {/* Camera & Photo Scanner Panel */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <Camera className="size-4 text-primary" />
-              Live Camera Verification
+              Live Camera &amp; Label Photo Verification
             </CardTitle>
             <CardDescription>
-              Uses native BarcodeDetector + HTML5 Canvas WebP proof capture (&lt; 150 KB).
+              Native BarcodeDetector with automatic html5-qrcode fallback for Safari/iPhone Duo/Firefox + WebP proof capture (&lt; 150 KB).
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -261,20 +384,35 @@ export function ScannerPage() {
                 ref={videoRef}
                 playsInline
                 muted
-                className="size-full object-cover"
+                className={usingHtml5Fallback ? 'hidden' : 'size-full object-cover'}
+              />
+              <div
+                id={FALLBACK_READER_ID}
+                className={usingHtml5Fallback ? 'size-full' : 'hidden'}
               />
               {!cameraActive && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-slate-300">
                   <Camera className="size-8 opacity-60" />
-                  <p className="text-xs">Camera idle. Start camera to scan physical container labels.</p>
+                  <p className="text-xs">Camera idle. Start camera or upload a printed label photo.</p>
                 </div>
               )}
               <canvas ref={canvasRef} className="hidden" />
+              <div id={FILE_READER_ID} className="hidden" />
             </div>
 
             {cameraError && (
               <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">{cameraError}</p>
             )}
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={(e) => void handleLabelPhotoUpload(e)}
+              className="hidden"
+              aria-label="Upload printed label photo for QR verification"
+            />
 
             <div className="flex flex-wrap gap-2">
               {!cameraActive ? (
@@ -284,16 +422,29 @@ export function ScannerPage() {
                 </Button>
               ) : (
                 <>
-                  <Button className="min-h-11 flex-1" onClick={() => void scanFromCameraFrame()}>
-                    <Sparkles className="size-4" />
-                    Capture &amp; Verify Frame
-                  </Button>
-                  <Button variant="outline" className="min-h-11" onClick={stopCamera}>
+                  {!usingHtml5Fallback && (
+                    <Button className="min-h-11 flex-1" onClick={() => void scanFromCameraFrame()}>
+                      <Sparkles className="size-4" />
+                      Capture &amp; Verify Frame
+                    </Button>
+                  )}
+                  <Button variant="outline" className="min-h-11" onClick={() => void stopCamera()}>
                     <CameraOff className="size-4" />
                     Stop
                   </Button>
                 </>
               )}
+
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11"
+                disabled={decodingPhoto || verifyMutation.isPending}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <ImageUp className="size-4" />
+                {decodingPhoto ? 'Decoding…' : 'Upload Label Photo'}
+              </Button>
             </div>
           </CardContent>
         </Card>
