@@ -16,6 +16,9 @@ const MOCK_USER = {
 async function mockPhase1Apis(page: Page) {
   await page.route('**/api/v1/**', async (route) => {
     const url = route.request().url();
+    if (url.includes('/api/v1/dev/status')) {
+      return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({}) });
+    }
     if (url.includes('/api/v1/auth/me')) {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(MOCK_USER) });
     }
@@ -58,7 +61,7 @@ async function mockPhase1Apis(page: Page) {
       return route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify([{ id: 1, code: 'COL-01', name: 'Colchicine IP', upic: '1234567890123456789', isApproved: true }]),
+        body: JSON.stringify([{ id: 1, code: 'COL-01', name: 'Colchicine IP', upic: '1234567890123456789', approvedOn: '2026-12-01T00:00:00Z' }]),
       });
     }
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([]) });

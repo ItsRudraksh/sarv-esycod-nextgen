@@ -35,7 +35,7 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
   component: () => (
     <LiveTestRunnerProvider>
       <Outlet />
-      <LiveTestRunnerHud />
+      {import.meta.env.DEV && <LiveTestRunnerHud />}
     </LiveTestRunnerProvider>
   ),
 });

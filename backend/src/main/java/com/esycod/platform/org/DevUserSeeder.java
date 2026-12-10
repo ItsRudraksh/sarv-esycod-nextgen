@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.SqlParameterValue;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -16,6 +17,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 @Component
 @Profile("dev")
+@Order(10)
 public class DevUserSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DevUserSeeder.class);

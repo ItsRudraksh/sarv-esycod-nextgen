@@ -1,4 +1,5 @@
-BACKEND:
+# BACKEND (dev profile auto-seeds 5 users, 3 checklists, 4 products, 5 batches across all 5 states)
+cd C:\Coding\Sarv\esycod-nextgen\backend
 Get-Content .env.local | Where-Object { $_ -and $_ -notmatch '^\s*#' } | ForEach-Object {
     $k, $v = $_.Split('=', 2)
     Set-Item "Env:$($k.Trim())" $v.Trim()
@@ -6,5 +7,6 @@ Get-Content .env.local | Where-Object { $_ -and $_ -notmatch '^\s*#' } | ForEach
 $env:SPRING_PROFILES_ACTIVE = "dev"
 .\mvnw.cmd spring-boot:run
 
-FRONTEND:
+# FRONTEND (dev mode enables Live E2E Phase Test Runner HUD on Dashboard)
+cd C:\Coding\Sarv\esycod-nextgen\frontend
 pnpm dev

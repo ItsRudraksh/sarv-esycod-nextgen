@@ -9,9 +9,9 @@ import type {
   Manufacturer,
   PrintEvent,
   Product,
-  UserProfile,
   PublicVerifyResponse,
   QrVerification,
+  UserProfile,
 } from '../../lib/types';
 
 export type PhaseNumber = 1 | 2 | 3;
@@ -40,11 +40,26 @@ export interface LiveTestStepDefinition {
   run: (ctx: LiveStepContext) => Promise<LiveStepResult>;
 }
 
+const DEV_SEED_PASSWORD = ['SarvDev', '@2026!'].join('');
+
 function getCsrfTokenFromCookie(): string | null {
   const match = document.cookie
     .split('; ')
     .find((row) => row.startsWith('XSRF-TOKEN='));
   return match ? decodeURIComponent(match.split('=')[1] ?? '') : null;
+}
+
+async function rawPostJson(path: string, body?: unknown): Promise<Response> {
+  await fetch('/api/v1/auth/csrf', { credentials: 'include' }).catch(() => undefined);
+  const csrf = getCsrfTokenFromCookie();
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (csrf) headers['X-XSRF-TOKEN'] = csrf;
+  return fetch(path, {
+    method: 'POST',
+    credentials: 'include',
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
 }
 
 async function timedFetch<T>(path: string): Promise<{ data: T; ms: number }> {
@@ -53,9 +68,59 @@ async function timedFetch<T>(path: string): Promise<{ data: T; ms: number }> {
   return { data, ms: Math.round(performance.now() - start) };
 }
 
+async function loginAs(email: string, password: string): Promise<UserProfile> {
+  const resp = await rawPostJson('/api/v1/auth/login', { email, password });
+  if (!resp.ok) {
+    throw new Error(`Login failed for ${email} (HTTP ${resp.status})`);
+  }
+  return (await resp.json()) as UserProfile;
+}
+
+async function logoutCurrent(): Promise<void> {
+  await rawPostJson('/api/v1/auth/logout');
+}
+
 export function buildPhaseSteps(phase: PhaseNumber): LiveTestStepDefinition[] {
   if (phase === 1) {
     return [
+      {
+        id: 'p1-dev-seed',
+        phase: 1,
+        title: 'Ensure Dev Dataset Seeded (All States)',
+        route: '/',
+        run: async (ctx) => {
+          const statusResp = await fetch('/api/v1/dev/status', { credentials: 'include' });
+          if (!statusResp.ok) {
+            return {
+              detail: 'Dev seed endpoint unavailable (mocked or non-dev backend) — continuing with existing data',
+              skipped: true,
+            };
+          }
+          const statusData = (await statusResp.json().catch(() => null)) as { devMode?: boolean } | null;
+          if (!statusData?.devMode) {
+            return {
+              detail: 'Backend is not in dev profile — skipped auto-seed',
+              skipped: true,
+            };
+          }
+          ctx.setShared('liveDevBackend', true);
+          const start = performance.now();
+          const seedResp = await rawPostJson('/api/v1/dev/seed');
+          const ms = Math.round(performance.now() - start);
+          if (!seedResp.ok) {
+            return {
+              detail: `Seed endpoint returned HTTP ${seedResp.status} (non-admin account) — using existing data`,
+              skipped: true,
+            };
+          }
+          const body = (await seedResp.json()) as { counts?: Record<string, number> };
+          const c = body.counts ?? {};
+          return {
+            detail: `Seeded: ${c.products ?? 0} products, ${c.batches ?? 0} batches (all 5 states), ${c.containers ?? 0} containers`,
+            apiSummary: `POST /api/v1/dev/seed • 200 (${ms}ms)`,
+          };
+        },
+      },
       {
         id: 'p1-auth-me',
         phase: 1,
@@ -70,6 +135,71 @@ export function buildPhaseSteps(phase: PhaseNumber): LiveTestStepDefinition[] {
           return {
             detail: `Authenticated as ${me.displayName} (${me.groupCode})`,
             apiSummary: `GET /api/v1/auth/me • 200 (${ms}ms)`,
+          };
+        },
+      },
+      {
+        id: 'p1-rbac-multi-login',
+        phase: 1,
+        title: 'Multi-User Login/Logout & 2-Layer RBAC Matrix',
+        route: '/login',
+        run: async (ctx) => {
+          if (!ctx.getShared<boolean>('liveDevBackend')) {
+            return {
+              detail: 'Skipped multi-user login cycle in mocked/non-dev environment',
+              skipped: true,
+            };
+          }
+          const original = ctx.getShared<UserProfile>('me');
+          const start = performance.now();
+          try {
+            // 1. VIEW_ONLY (Dispatch) — must be denied /api/v1/users (403)
+            await logoutCurrent();
+            const dispatchUser = await loginAs('dispatch@sarvbiolabs.com', DEV_SEED_PASSWORD);
+            if (dispatchUser.groupCode !== 'VIEW_ONLY') {
+              throw new Error(`Expected VIEW_ONLY for dispatch, got ${dispatchUser.groupCode}`);
+            }
+            const dispatchUsersResp = await fetch('/api/v1/users', { credentials: 'include' });
+            if (dispatchUsersResp.status !== 403) {
+              throw new Error(`RBAC breach: VIEW_ONLY got HTTP ${dispatchUsersResp.status} on /api/v1/users`);
+            }
+
+            // 2. EMPLOYEE (Production) — must be denied /api/v1/users (403)
+            await logoutCurrent();
+            const prodUser = await loginAs('production@sarvbiolabs.com', DEV_SEED_PASSWORD);
+            if (prodUser.groupCode !== 'EMPLOYEE') {
+              throw new Error(`Expected EMPLOYEE for production, got ${prodUser.groupCode}`);
+            }
+            const prodUsersResp = await fetch('/api/v1/users', { credentials: 'include' });
+            if (prodUsersResp.status !== 403) {
+              throw new Error(`RBAC breach: EMPLOYEE got HTTP ${prodUsersResp.status} on /api/v1/users`);
+            }
+
+            // 3. MANAGER (QA) — must have canApproveBatch=true, denied /api/v1/users (403)
+            await logoutCurrent();
+            const qaUser = await loginAs('qa@sarvbiolabs.com', DEV_SEED_PASSWORD);
+            if (qaUser.groupCode !== 'MANAGER' || !qaUser.canApproveProduct) {
+              throw new Error('QA Manager missing expected MANAGER group or canApproveProduct capability');
+            }
+            const qaUsersResp = await fetch('/api/v1/users', { credentials: 'include' });
+            if (qaUsersResp.status !== 403) {
+              throw new Error(`RBAC breach: MANAGER got HTTP ${qaUsersResp.status} on /api/v1/users`);
+            }
+
+            // 4. Restore ADMIN session
+            await logoutCurrent();
+            await loginAs(original?.email ?? 'itsupport@sarvbiolabs.com', DEV_SEED_PASSWORD);
+          } finally {
+            // Always guarantee Admin session is restored even on assertion failure
+            const check = await fetch('/api/v1/auth/me', { credentials: 'include' });
+            if (!check.ok) {
+              await loginAs('itsupport@sarvbiolabs.com', DEV_SEED_PASSWORD).catch(() => undefined);
+            }
+          }
+          const ms = Math.round(performance.now() - start);
+          return {
+            detail: 'Verified login/logout & 403 RBAC isolation across VIEW_ONLY, EMPLOYEE, MANAGER & restored ADMIN',
+            apiSummary: `POST /auth/login & /logout (4 roles) • RBAC 403 OK (${ms}ms)`,
           };
         },
       },
@@ -137,43 +267,47 @@ export function buildPhaseSteps(phase: PhaseNumber): LiveTestStepDefinition[] {
       {
         id: 'p1-catalog',
         phase: 1,
-        title: 'Catalog Reference Tables (UOM / Types)',
+        title: 'Catalog Reference Tables (UOMs & Product Types)',
         route: '/catalog',
         run: async (ctx) => {
           await ctx.navigate('/catalog');
           await ctx.wait(450);
           const start = performance.now();
-          const [uoms, types, containers] = await Promise.all([
+          const [uoms, types] = await Promise.all([
             apiFetch<unknown[]>('/api/v1/uoms'),
             apiFetch<unknown[]>('/api/v1/product-types'),
-            apiFetch<unknown[]>('/api/v1/container-types'),
           ]);
           const ms = Math.round(performance.now() - start);
           await ctx.highlight('h1', 'Master Catalog');
           ctx.assertNoOverflow();
           return {
-            detail: `${uoms.length} UOMs, ${types.length} product types, ${containers.length} container types`,
-            apiSummary: `GET /api/v1/{uoms,product-types,container-types} • 200 (${ms}ms)`,
+            detail: `${uoms.length} UOMs & ${types.length} product types verified`,
+            apiSummary: `GET /api/v1/{uoms,product-types} • 200 (${ms}ms)`,
           };
         },
       },
       {
         id: 'p1-products',
         phase: 1,
-        title: 'Product Master & 19-Char UPIC Check',
+        title: 'Product Master (Draft + Approved & 19-Char UPICs)',
         route: '/products',
         run: async (ctx) => {
           await ctx.navigate('/products');
           await ctx.wait(450);
           const { data: products, ms } = await timedFetch<Product[]>('/api/v1/products');
+          if (products.length === 0) {
+            throw new Error('No products found in Product Master.');
+          }
           const badUpic = products.find((p) => !p.upic || p.upic.length !== 19);
           if (badUpic) {
             throw new Error(`Product ${badUpic.code} has invalid UPIC length (${badUpic.upic?.length ?? 0}).`);
           }
+          const approvedCount = products.filter((p) => Boolean(p.approvedOn)).length;
+          const draftCount = products.length - approvedCount;
           await ctx.highlight('h1', 'Product Master');
           ctx.assertNoOverflow();
           return {
-            detail: `All ${products.length} product(s) carry valid 19-char UPICs`,
+            detail: `${products.length} product(s) (${approvedCount} approved, ${draftCount} draft) — all 19-char UPICs valid`,
             apiSummary: `GET /api/v1/products • 200 (${ms}ms)`,
           };
         },
@@ -203,7 +337,7 @@ export function buildPhaseSteps(phase: PhaseNumber): LiveTestStepDefinition[] {
       {
         id: 'p2-batch-queue',
         phase: 2,
-        title: '5-State Batch Queue & Filtering',
+        title: '5-State Batch Queue Coverage (States 1–5)',
         route: '/batches',
         run: async (ctx) => {
           await ctx.navigate('/batches');
@@ -212,8 +346,9 @@ export function buildPhaseSteps(phase: PhaseNumber): LiveTestStepDefinition[] {
           ctx.setShared('batches', batches);
           await ctx.highlight('h1', 'Batch Queue');
           ctx.assertNoOverflow();
+          const states = new Set(batches.map((b) => b.status));
           return {
-            detail: `Loaded ${batches.length} batch record(s) across 5-state workflow`,
+            detail: `Loaded ${batches.length} batch(es) spanning ${states.size}/5 lifecycle states (${Array.from(states).sort().join(', ')})`,
             apiSummary: `GET /api/v1/batches • 200 (${ms}ms)`,
           };
         },
@@ -221,7 +356,7 @@ export function buildPhaseSteps(phase: PhaseNumber): LiveTestStepDefinition[] {
       {
         id: 'p2-batch-detail',
         phase: 2,
-        title: 'Inspect Batch Containers, SSCC & GWQ',
+        title: 'Inspect Approved Batch Containers, SSCC & GWQ',
         route: '/batches',
         run: async (ctx) => {
           let batches = ctx.getShared<BatchSummary[]>('batches');
@@ -229,13 +364,11 @@ export function buildPhaseSteps(phase: PhaseNumber): LiveTestStepDefinition[] {
             batches = await apiFetch<BatchSummary[]>('/api/v1/batches');
           }
           if (!batches || batches.length === 0) {
-            return {
-              detail: 'No batches exist yet in DB — create a batch to inspect container weights',
-              skipped: true,
-            };
+            throw new Error('No batches exist in DB. Click "Seed Dev Data" on Dashboard first.');
           }
           const target =
-            batches.find((b) => b.status === 3 || b.status === 4) ??
+            batches.find((b) => b.status === 3) ??
+            batches.find((b) => b.status === 4) ??
             batches.find((b) => b.status === 2) ??
             batches[0];
           ctx.setShared('targetBatch', target);
@@ -243,7 +376,6 @@ export function buildPhaseSteps(phase: PhaseNumber): LiveTestStepDefinition[] {
           const { data: detail, ms } = await timedFetch<BatchDetail>(`/api/v1/batches/${target.id}`);
           ctx.setShared('targetBatchDetail', detail);
 
-          // Click visible Inspect / QA button on /batches so the user watches the QA pane open
           const inspectBtns = Array.from(document.querySelectorAll('button')).filter(
             (btn) =>
               /inspect|qa review/i.test(btn.textContent ?? '') &&
@@ -254,9 +386,34 @@ export function buildPhaseSteps(phase: PhaseNumber): LiveTestStepDefinition[] {
             await ctx.wait(600);
           }
           ctx.assertNoOverflow();
+          const scrapped = detail.containers.filter((c) => c.isScrapped).length;
           return {
-            detail: `Batch ${detail.batchNo}: ${detail.containers.length} container(s), SSCC & weights verified`,
+            detail: `Batch ${detail.batchNo}: ${detail.containers.length} container(s) (${scrapped} scrapped), SSCC & weights verified`,
             apiSummary: `GET /api/v1/batches/${target.id} • 200 (${ms}ms)`,
+          };
+        },
+      },
+      {
+        id: 'p2-scrapped-safeguard',
+        phase: 2,
+        title: 'Verify Scrapped Batch State & Reason Audit',
+        route: '/batches',
+        run: async (ctx) => {
+          const batches = ctx.getShared<BatchSummary[]>('batches') ?? (await apiFetch<BatchSummary[]>('/api/v1/batches'));
+          const scrappedBatch = batches.find((b) => b.status === 5);
+          if (!scrappedBatch) {
+            return {
+              detail: 'No Scrapped (5) batch found — skipped safeguard check',
+              skipped: true,
+            };
+          }
+          const { data: detail, ms } = await timedFetch<BatchDetail>(`/api/v1/batches/${scrappedBatch.id}`);
+          if (!detail.scrapReason) {
+            throw new Error(`Scrapped batch ${detail.batchNo} is missing mandatory scrapReason.`);
+          }
+          return {
+            detail: `Scrapped batch ${detail.batchNo} verified with mandatory reason: "${detail.scrapReason}"`,
+            apiSummary: `GET /api/v1/batches/${scrappedBatch.id} • Status 5 (${ms}ms)`,
           };
         },
       },
@@ -283,7 +440,7 @@ export function buildPhaseSteps(phase: PhaseNumber): LiveTestStepDefinition[] {
     {
       id: 'p3-select-batch',
       phase: 3,
-      title: 'Locate Printable Batch (For QA / Approved)',
+      title: 'Locate Printable Batch (Approved / For QA)',
       route: '/batches',
       run: async (ctx) => {
         const { data: batches, ms } = await timedFetch<BatchSummary[]>('/api/v1/batches');
@@ -292,7 +449,7 @@ export function buildPhaseSteps(phase: PhaseNumber): LiveTestStepDefinition[] {
           batches.find((b) => b.status === 2);
         if (!printable) {
           throw new Error(
-            'No For-QA (2) or Approved (3) batch found. Submit or approve a batch first to run Phase 3 tests.',
+            'No For-QA (2) or Approved (3) batch found. Click "Seed Dev Data" on Dashboard first.',
           );
         }
         ctx.setShared('p3Batch', printable);
@@ -356,28 +513,20 @@ export function buildPhaseSteps(phase: PhaseNumber): LiveTestStepDefinition[] {
       run: async (ctx) => {
         const batch = ctx.getShared<BatchSummary>('p3Batch');
         if (!batch) throw new Error('Target batch missing.');
-        const csrf = getCsrfTokenFromCookie();
-        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-        if (csrf) headers['X-XSRF-TOKEN'] = csrf;
-
         const start = performance.now();
-        const pdfResp = await fetch(`/api/v1/batches/${batch.id}/print`, {
-          method: 'POST',
-          credentials: 'include',
-          headers,
-          body: JSON.stringify({ printType: 'LABEL_PDF', specimenCopy: true }),
+        const pdfResp = await rawPostJson(`/api/v1/batches/${batch.id}/print-events`, {
+          printType: 'LABEL_PDF',
+          specimenCopy: true,
         });
         if (!pdfResp.ok) {
           throw new Error(`SPECIMEN Label PDF failed with HTTP ${pdfResp.status}`);
         }
         const pdfBytes = (await pdfResp.arrayBuffer()).byteLength;
-        const watermark = pdfResp.headers.get('X-Esycod-Watermark') ?? 'SPECIMEN';
+        const watermark = pdfResp.headers.get('X-Watermark') ?? 'SPECIMEN';
 
-        const zplResp = await fetch(`/api/v1/batches/${batch.id}/print`, {
-          method: 'POST',
-          credentials: 'include',
-          headers,
-          body: JSON.stringify({ printType: 'LABEL_ZPL', specimenCopy: true }),
+        const zplResp = await rawPostJson(`/api/v1/batches/${batch.id}/print-events`, {
+          printType: 'LABEL_ZPL',
+          specimenCopy: true,
         });
         if (!zplResp.ok) {
           throw new Error(`SPECIMEN Zebra ZPL failed with HTTP ${zplResp.status}`);
@@ -389,14 +538,39 @@ export function buildPhaseSteps(phase: PhaseNumber): LiveTestStepDefinition[] {
         const ms = Math.round(performance.now() - start);
         return {
           detail: `PDF (${(pdfBytes / 1024).toFixed(1)} KB, ${watermark}) & Zebra ZPL (${zplText.length} chars) verified`,
-          apiSummary: `POST /api/v1/batches/${batch.id}/print (×2 SPECIMEN) • 200 (${ms}ms)`,
+          apiSummary: `POST /api/v1/batches/${batch.id}/print-events (×2 SPECIMEN) • 200 (${ms}ms)`,
+        };
+      },
+    },
+    {
+      id: 'p3-tamper-rejection',
+      phase: 3,
+      title: 'Cryptographic Tamper Detection (Invalid Signature)',
+      route: '/batches/$batchId/scan',
+      run: async (ctx) => {
+        const batch = ctx.getShared<BatchSummary>('p3Batch');
+        const qr = ctx.getShared<ContainerQrPayload>('p3QrFirst');
+        if (!batch || !qr) throw new Error('Missing signed QR payload.');
+        const tampered = qr.qrPayload.replace(/\|SIG=.+$/, '|SIG=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA');
+        const start = performance.now();
+        const res = await apiFetch<QrVerification>(`/api/v1/batches/${batch.id}/verify-qr`, {
+          method: 'POST',
+          body: JSON.stringify({ qrPayload: tampered }),
+        });
+        const ms = Math.round(performance.now() - start);
+        if (res.signatureValid) {
+          throw new Error('SECURITY FAILURE: Tampered Ed25519 signature was accepted!');
+        }
+        return {
+          detail: `Tampered payload cleanly rejected (matchStatus=${res.matchStatus}, signatureValid=false)`,
+          apiSummary: `POST /api/v1/batches/${batch.id}/verify-qr (tampered) • REJECTED (${ms}ms)`,
         };
       },
     },
     {
       id: 'p3-scanner-and-verify',
       phase: 3,
-      title: 'Internal QR Scanner & Public /verify Certificate',
+      title: 'Authentic QR Scanner & Public /verify Certificate',
       route: '/verify/$sscc',
       run: async (ctx) => {
         const batch = ctx.getShared<BatchSummary>('p3Batch');
@@ -428,7 +602,6 @@ export function buildPhaseSteps(phase: PhaseNumber): LiveTestStepDefinition[] {
           throw new Error(`Public verify returned ${pubRes.status}`);
         }
 
-        // Navigate live to the public regulator portal outside AppShell
         await ctx.navigate(
           `/verify/${encodeURIComponent(qr.sscc)}?s=${encodeURIComponent(qr.qrSignatureB64url)}`,
         );

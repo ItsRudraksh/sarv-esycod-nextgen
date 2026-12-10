@@ -1,31 +1,72 @@
-# ESYCOD NextGen — Project Memory & Execution State
+# ESYCOD NextGen — Project Memory, Architecture Ledger & Execution State
 
 **Last Updated**: 2026-12-10
-**Current Phase**: Phase 3.5 Delivered (Live In-Browser E2E Phase Test Runner + Tab Recording) — Ready for Phase 4
+**Current Phase**: **Phase 3.6 Delivered** (Dev-Only Multi-State Seeder, Multi-Role Login/Logout RBAC Live E2E Runner, Full Codebase Docs Sync) — **Ready for Phase 4**
 **Client**: M/s Sarv Biolabs Private Limited (Kala Amb, Himachal Pradesh, India — Drug Lic: `S-MNB/08/07`)
+**GitHub Remote**: `https://github.com/ItsRudraksh/sarv-esycod-nextgen.git`
 
 ---
 
-## Locked Environment & Versions (100% Native Windows 10/11 — ZERO Docker, ZERO WSL)
+## 1. Locked Environment & Platform Rules (STRICT)
 
-- **Workspace**: `C:\Coding\Sarv\esycod-nextgen`
-- **Google Drive Plan Folder**: `C:\Coding\Sarv\ESYCOD_NextGen_Dev_Plan`
-- **GitHub Remote**: `https://github.com/ItsRudraksh/sarv-esycod-nextgen.git`
-- **Java**: Eclipse Temurin JDK 25 LTS (`25.0.2+10`)
-- **Backend**: Spring Boot `4.2.0` + Hibernate ORM `7.4.15` + Jackson 3 (`tools.jackson.*`) + Flyway 11 + jOOQ + OpenPDF `2.0.3` + ZXing `3.5.3`
-- **Database**: PostgreSQL `18.0` (native Windows service `postgresql-x64-18`, DB `esycod_nextgen`, user `esycod_app`)
-- **Frontend**: Node.js 24 LTS + pnpm 10 + Vite 8.4 + React 19.2 + TypeScript 5.8 + Tailwind CSS v4 + TanStack (Router, Query, Table, Form, Virtual) + shadcn/ui (Radix + CVA) + `html5-qrcode` + Playwright 1.59
-- **Visual System**: Sarv Biolabs Clinical (`#01AFEF` cyan accent, `#0077A8` WCAG AA primary, `#FFFFFF`/`#F8FAFC` surfaces, `#0F172A` slate text, `Manrope` + `JetBrains Mono`)
-- **Responsive Target**: 100% iPhone Duo (`382×580`, `594×368`, `385×571`, `669×867`, `951×585`, `1440×900`), zero horizontal overflow, zero `screen.width`, zero `100vh`, zero `dangerouslySetInnerHTML`.
+- **100% Native Windows 10/11 Development**: ZERO Docker, ZERO WSL, ZERO Testcontainers. All automation scripts are PowerShell 7+ (`#Requires -Version 7.0`).
+- **Workspace**: `C:\Coding\Sarv\esycod-nextgen` | **Drive Plan Folder**: `C:\Coding\Sarv\ESYCOD_NextGen_Dev_Plan`
+- **Backend**: Java 25 LTS • Spring Boot `4.2.0` • Spring Security 7 • Hibernate ORM `7.4.15` (`ddl-auto: validate`, `open-in-view: false`) • Jackson 3 (`tools.jackson.databind.json.JsonMapper`, NEVER `com.fasterxml.jackson`) • Flyway 11 • jOOQ • OpenPDF `2.0.3` • ZXing `3.5.3`
+- **Database**: PostgreSQL `18.0` (native Windows service `postgresql-x64-18`, Flyway schema `V1__init_esycod_schema.sql`)
+- **Frontend**: Node.js 24 LTS • pnpm 10 • Vite `8.4` • React `19.2` • TypeScript `5.8` • Tailwind CSS v4 (`@tailwindcss/vite`) • TanStack (`Router`, `Query`, `Table`, `Form`, `Virtual`) • shadcn/ui (Radix + CVA) • `html5-qrcode` • Playwright `1.59`
+- **Design & Responsive Contract**: Sarv Biolabs Clinical (`#01AFEF` cyan accent, `#0077A8` WCAG AA primary, `#FFFFFF`/`#F8FAFC` surfaces, `#0F172A` slate text, `Manrope` + `JetBrains Mono`), zero `screen.width`, zero `100vh`, zero `dangerouslySetInnerHTML`, zero horizontal overflow across all 6 iPhone Duo & Desktop viewports (`382×580`, `594×368`, `385×571`, `669×867`, `951×585`, `1440×900`).
 
 ---
 
-## Phase Completion Tracker
+## 2. Backend Module & API Map (`backend/src/main/java/com/esycod/platform/`)
 
-- [x] **Phase 0**: Environment Bootstrap, Schema (`V1__init_esycod_schema.sql`), Master Seed (`V2__seed_sarv_master_data.sql`), Health Check
-- [x] **Phase 1**: Session/CSRF Auth, 2-Layer RBAC, Idle Lock, Users, Manufacturers, Catalog, Products & 19-char UPIC (`06fd165`)
-- [x] **Phase 2**: 5-State Batch Lifecycle, Container Weight Grid & GWQ Precision, QA Checklists, 21 CFR Part 11 E-Signatures (`12f54e7` / `f380cb5`)
-- [x] **Phase 3**: Ed25519 Signed 14-Field QR Engine, Controlled Label PDF (`F/QA/058/02-02`) & Zebra ZPL Print Center, Packing Slip PDF, Audited Reprints with E-Signature, Internal QR Scanner, Public Regulator `/verify/$sscc` Portal
-- [x] **Phase 3.5**: Live In-Browser Automated E2E Phase Test Runner (Dashboard per-phase & full-suite triggers, persistent HUD across routes including `/verify`, DOM spotlighting, JSON report export, optional `.webm` browser tab recording)
+| Package | Key Classes | Endpoints & Responsibilities |
+|---|---|---|
+| `security/` | `SecurityConfig`, `AuthController`, `ElectronicSignatureService`, `LoginAttemptService`, `SpaCsrfTokenRequestHandler` | Session + Cookie CSRF (`XSRF-TOKEN`), Argon2 password hashing, lockout tracking, `POST /api/v1/auth/{login,logout,reauth}`, `GET /api/v1/auth/{csrf,me}`, 21 CFR Part 11 `electronic_signatures` SHA-256 canonical snapshots |
+| `audit/` | `AuditService`, `AuditEvent` | Immutable `audit_events` logging with before/after JSONB diffs |
+| `org/` | `UserController`, `ManufacturerController`, `OrgReferenceController`, `DevUserSeeder` (`@Profile("dev")`, `@Order(10)`) | `/api/v1/users/**` (`ADMIN` only), `/api/v1/manufacturers/**`, `/api/v1/org/**`, 5 dev accounts + 3 default QA checklists |
+| `masterdata/` | `ProductController`, `UomController`, `ProductTypeController`, `CategoryController`, `UpicGenerator` | `/api/v1/products/**` (19-char GS1 UPIC generation + QA approval), `/api/v1/uoms`, `/api/v1/product-types`, `/api/v1/categories` |
+| `checklist/` | `ChecklistController`, `ChecklistService` | `/api/v1/checklists/**` (`YES_NO_NA`, `DROPDOWN`, `MULTI_CHOICE` templates + batch inspection responses) |
+| `batch/` | `BatchController`, `BatchService`, `BatchStateMachine`, `SsccGenerator`, `WeightPrecisionValidator` | `/api/v1/batches/**` — 5-state lifecycle (`1 For Production`, `2 For QA`, `3 Approved`, `4 Verified`, `5 Scrapped`), container GWQ tolerance validation, dual e-signatures, eager Ed25519 container signing on QA approval |
+| `qr/` | `Ed25519QrSigner` | 14-field canonical payload (`UPIC|API|BRAND|MFG|ADD|BATCH|SIZE|MFG_DATE|EXP_DATE|SSCC|LICENCE|STORAGE|GROSS_WEIGHT|NET_WEIGHT|VER=2|SIG=...`), Ed25519 signing/verification, ZXing QR matrix PNG rendering |
+| `printing/` | `PrintingController`, `PrintingService`, `LabelPdfGenerator`, `ZplLabelGenerator` | `POST /api/v1/batches/{id}/print` (`LABEL_PDF` `F/QA/058/02-02`, `LABEL_ZPL`, `PACKING_SLIP`), `GET /api/v1/batches/{id}/print-events`, `GET /api/v1/batches/{id}/qr-payloads`; watermarks (`SPECIMEN`, `CONTROLLED COPY`, `REPRINT #N`) with mandatory Part 11 e-signature on reprints |
+| `verification/` | `VerificationController`, `VerificationService` | `POST /api/v1/batches/{id}/verify-qr`, `GET /api/v1/batches/{id}/verifications`, public `GET /api/v1/public/verify/{sscc}?s={sig}` |
+| `dev/` | `DevSampleDataSeeder` (`@Profile("dev")`, `@Order(20)`), `DevToolsController` (`@Profile("dev")`) | **DEV ONLY**: `GET /api/v1/dev/status`, `POST /api/v1/dev/seed` — seeds 4 products (3 approved, 1 draft) + 5 batches spanning all 5 lifecycle states (`SB26-DEV-P1`, `SB26-DEV-QA2`, `SB26-DEV-AP3`, `SB26-DEV-VR4`, `SB26-DEV-SC5`) with signed & scrapped containers |
+
+---
+
+## 3. Frontend Route & Feature Map (`frontend/src/`)
+
+- **Root & Auth**: `/login` (`LoginPage`), `/verify/$sscc?s=...` (`PublicVerifyPage` — public outside `AppShell`, zero login required)
+- **AppShell Routes**:
+  - `/` (`DashboardPage`) — Batch queue KPIs, master data KPIs, Quick Actions, Phase 1–5 Readiness + **Dev-Only Live E2E Phase Test Runner** (`import.meta.env.DEV`)
+  - `/users` (`UsersPage`, `ADMIN` only), `/manufacturers` (`ManufacturersPage`), `/catalog` (`CatalogPage`), `/products` (`ProductsPage`)
+  - `/checklists` (`ChecklistsPage`), `/batches` (`BatchListPage` + `BatchQaPanel` + `ESignatureModal`), `/batches/new` & `/batches/$batchId/edit` (`BatchWorkbenchPage`)
+  - `/batches/$batchId/print` (`PrintCenterPage`), `/batches/$batchId/scan` (`ScannerPage`)
+- **Dev-Only Live Test Runner (`features/live-tester/`)**:
+  - `LiveTestRunnerContext.tsx`, `LiveTestRunnerHud.tsx`, `phaseSuites.ts`
+  - Gated strictly by `import.meta.env.DEV` (tree-shaken out of production builds).
+  - Covers dev auto-seeding, multi-user login/logout & 403 RBAC isolation (`VIEW_ONLY`, `EMPLOYEE`, `MANAGER`, `ADMIN`), all Phase 1–3 routes, all 5 batch states, SPECIMEN PDF/ZPL generation, Ed25519 tamper rejection, public `/verify/$sscc`, optional browser tab `.webm` recording, and JSON report export.
+
+---
+
+## 4. Resolved Pitfalls & Engineering Memory
+
+1. **Jackson 3 Only**: Spring Boot 4.2 uses `tools.jackson.databind.json.JsonMapper`; never import `com.fasterxml.jackson.*`.
+2. **Vite Proxy `/verify` Collision**: `frontend/vite.config.ts` must ONLY proxy `/api` (never `/verify`), otherwise Vite intercepts SPA navigation to `/verify/$sscc`.
+3. **Dynamic Canonical QR Payload**: `BatchContainer` persists `qrSignatureB64url` and `qrKeyId` only (never `qrPayload`); `Ed25519QrSigner.buildCanonicalPayload(batch, container)` reconstructs the canonical string dynamically.
+4. **Playwright Responsive Locators**: When a page renders a desktop table (`hidden sm:block`) before mobile cards (`sm:hidden`), always use `.locator('visible=true').first()` in E2E tests.
+5. **Catalog Endpoints**: Phase 1 catalog endpoints are `/api/v1/uoms` and `/api/v1/product-types` (there is no `/api/v1/container-types` endpoint; container types are static codes `1..4`).
+
+---
+
+## 5. Phase Completion Tracker & Git History
+
+- [x] **Phase 0**: Native Windows 10/11 Bootstrap, PostgreSQL 18 + Flyway `V1__init_esycod_schema.sql`, Health Check
+- [x] **Phase 1 (`06fd165`)**: Session/CSRF Auth, 2-Layer RBAC, Idle Lock, Users, Manufacturers, Catalog, Products & 19-Char UPIC
+- [x] **Phase 2 (`12f54e7` / `f380cb5`)**: 5-State Batch Lifecycle, Container Weight Grid & GWQ Precision, QA Checklists, 21 CFR Part 11 E-Signatures
+- [x] **Phase 3 (`719e42b`)**: Ed25519 Signed 14-Field QR Engine, Controlled Label PDF (`F/QA/058/02-02`) & Zebra ZPL Print Center, Packing Slip PDF, Audited Reprints with E-Signature, Internal QR Scanner, Public Regulator `/verify/$sscc` Portal
+- [x] **Phase 3.5 (`7d5ea8c`)**: Live In-Browser Automated E2E Phase Test Runner HUD + Browser Tab Recording
+- [x] **Phase 3.6 (Current)**: Strict Dev-Only Gating (`@Profile("dev")` + `import.meta.env.DEV`), Automatic Realistic 5-State Dev Seeder (`DevSampleDataSeeder` + `POST /api/v1/dev/seed`), Multi-User Login/Logout RBAC Testing, Tampered QR Rejection Test, `BatchService` Compile Fix, `README.md` + Full Memory State Ledger Sync
 - [ ] **Phase 4**: Immutable Audit Trail Explorer (jOOQ + TanStack Virtual over 162k+ rows), Global Command Palette (`Ctrl+K`), Compliance Reporting & CSV/PDF Exports
-- [ ] **Phase 5**: Full iPhone Duo Visual QA, OWASP ASVS Hardening, Legacy Data ETL Migration & Native Windows Caddy TLS Go-Live
+- [ ] **Phase 5**: Full iPhone Duo Visual QA, OWASP ASVS Hardening, Legacy Data ETL Migration & Native Windows / Ubuntu Caddy TLS Go-Live

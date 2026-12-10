@@ -1,10 +1,12 @@
 import { Link } from '@tanstack/react-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import {
   ArrowUpRight,
   Building2,
   CheckCircle2,
   ClipboardCheck,
+  Database,
   Clock,
   FlaskConical,
   Layers,
@@ -84,6 +86,8 @@ const ROADMAP_PHASES: PhaseItem[] = [
 ];
 
 export function DashboardPage() {
+  const isDevMode = import.meta.env.DEV;
+  const queryClient = useQueryClient();
   const { data: user } = useCurrentUser();
   const {
     isRunning,
@@ -420,35 +424,62 @@ export function DashboardPage() {
                 Incremental rollout status &amp; live in-browser E2E test runner (Phases 1–3).
               </CardDescription>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant={recordEnabled ? 'destructive' : 'outline'}
-                className="min-h-9 gap-1.5 text-xs"
-                disabled={isRunning}
-                onClick={() => setRecordEnabled(!recordEnabled)}
-                aria-pressed={recordEnabled}
-                title="Record this browser tab as .webm during the live test run"
-              >
-                <Video className="size-3.5" aria-hidden="true" />
-                {recordEnabled ? 'Rec On' : 'Record Tab'}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                className="min-h-9 gap-1.5 text-xs"
-                disabled={isRunning}
-                onClick={() => void runFullSuite()}
-              >
-                <Play className="size-3.5" aria-hidden="true" />
-                Test Full (Ph 1–3)
-              </Button>
-            </div>
+            {isDevMode && (
+              <div className="flex flex-wrap items-center gap-2">
+                {user?.groupCode === 'ADMIN' && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="min-h-9 gap-1.5 text-xs"
+                    disabled={isRunning}
+                    onClick={async () => {
+                      try {
+                        const res = await apiFetch<{ counts?: Record<string, number> }>('/api/v1/dev/seed', {
+                          method: 'POST',
+                        });
+                        await queryClient.invalidateQueries();
+                        toast.success(
+                          `Dev data ready: ${res.counts?.products ?? 0} products, ${res.counts?.batches ?? 0} batches`,
+                        );
+                      } catch {
+                        toast.error('Failed to seed dev data (ensure backend runs with SPRING_PROFILES_ACTIVE=dev).');
+                      }
+                    }}
+                  >
+                    <Database className="size-3.5" aria-hidden="true" />
+                    Seed Dev Data
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={recordEnabled ? 'destructive' : 'outline'}
+                  className="min-h-9 gap-1.5 text-xs"
+                  disabled={isRunning}
+                  onClick={() => setRecordEnabled(!recordEnabled)}
+                  aria-pressed={recordEnabled}
+                  title="Record this browser tab as .webm during the live test run"
+                >
+                  <Video className="size-3.5" aria-hidden="true" />
+                  {recordEnabled ? 'Rec On' : 'Record Tab'}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  className="min-h-9 gap-1.5 text-xs"
+                  disabled={isRunning}
+                  onClick={() => void runFullSuite()}
+                >
+                  <Play className="size-3.5" aria-hidden="true" />
+                  Test Full (Ph 1–3)
+                </Button>
+              </div>
+            )}
           </CardHeader>
           <CardContent className="space-y-3">
             {ROADMAP_PHASES.map((item) => {
-              const testable = item.status === 'active' && item.phaseNumber <= 3;
+              const testable = isDevMode && item.status === 'active' && item.phaseNumber <= 3;
               const score = testable
                 ? phaseScores[item.phaseNumber as PhaseNumber]
                 : undefined;
