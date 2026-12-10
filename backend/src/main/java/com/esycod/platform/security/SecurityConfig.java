@@ -1,14 +1,25 @@
 package com.esycod.platform.security;
 
+import jakarta.servlet.http.HttpServletResponse;
+import java.net.URI;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import tools.jackson.databind.json.JsonMapper;
 
 @Configuration
 @EnableMethodSecurity
@@ -18,7 +29,16 @@ public class SecurityConfig {
     private boolean csrfCookieSecure;
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityContextRepository securityContextRepository() {
+        return new HttpSessionSecurityContextRepository();
+    }
+
+    @Bean
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            SecurityContextRepository securityContextRepository,
+            JsonMapper jsonMapper
+    ) throws Exception {
         CookieCsrfTokenRepository csrfRepo = CookieCsrfTokenRepository.withHttpOnlyFalse();
         csrfRepo.setCookieCustomizer(cookie -> cookie
                 .secure(csrfCookieSecure)
@@ -28,11 +48,49 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf
                         .spa()
                         .csrfTokenRepository(csrfRepo))
+                .securityContext(sc -> sc.securityContextRepository(securityContextRepository))
+                .formLogin(AbstractHttpConfigurer::disable)
+                .httpBasic(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/v1/health", "/verify/**", "/actuator/health/**").permitAll()
-                        .requestMatchers("/api/v1/auth/login").permitAll()
+                        .requestMatchers(
+                                "/api/v1/health",
+                                "/api/v1/auth/csrf",
+                                "/api/v1/auth/login",
+                                "/verify/**",
+                                "/actuator/health/**"
+                        ).permitAll()
                         .anyRequest().authenticated())
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                                    HttpStatus.UNAUTHORIZED,
+                                    "Authentication is required to access this resource."
+                            );
+                            problem.setTitle("Unauthorized");
+                            problem.setType(URI.create("urn:esycod:error:unauthorized"));
+                            problem.setInstance(URI.create(request.getRequestURI()));
+                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+                            jsonMapper.writeValue(response.getOutputStream(), problem);
+                        })
+                        .accessDeniedHandler((request, response, accessDeniedException) -> {
+                            ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                                    HttpStatus.FORBIDDEN,
+                                    "You do not have permission to access this resource."
+                            );
+                            problem.setTitle("Forbidden");
+                            problem.setType(URI.create("urn:esycod:error:forbidden"));
+                            problem.setInstance(URI.create(request.getRequestURI()));
+                            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                            response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+                            jsonMapper.writeValue(response.getOutputStream(), problem);
+                        }))
                 .build();
+    }
+
+    @Bean
+    AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration) throws Exception {
+        return authenticationConfiguration.getAuthenticationManager();
     }
 
     @Bean
