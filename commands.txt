@@ -1,0 +1,10 @@
+BACKEND:
+Get-Content .env.local | Where-Object { $_ -and $_ -notmatch '^\s*#' } | ForEach-Object {
+    $k, $v = $_.Split('=', 2)
+    Set-Item "Env:$($k.Trim())" $v.Trim()
+}
+$env:SPRING_PROFILES_ACTIVE = "dev"
+.\mvnw.cmd spring-boot:run
+
+FRONTEND:
+pnpm dev

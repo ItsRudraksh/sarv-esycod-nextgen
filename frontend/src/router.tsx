@@ -19,6 +19,8 @@ import { PrintCenterPage } from "./features/print/PrintCenterPage";
 import { ScannerPage } from "./features/scanner/ScannerPage";
 import { PublicVerifyPage } from "./features/verify/PublicVerifyPage";
 import { DashboardPage } from "./features/dashboard/DashboardPage";
+import { LiveTestRunnerProvider } from "./features/live-tester/LiveTestRunnerContext";
+import { LiveTestRunnerHud } from "./features/live-tester/LiveTestRunnerHud";
 import { CatalogPage } from "./features/master-data/CatalogPage";
 import { ManufacturersPage } from "./features/master-data/ManufacturersPage";
 import { ProductsPage } from "./features/master-data/ProductsPage";
@@ -30,7 +32,12 @@ export interface RouterContext {
 }
 
 const rootRoute = createRootRouteWithContext<RouterContext>()({
-  component: () => <Outlet />,
+  component: () => (
+    <LiveTestRunnerProvider>
+      <Outlet />
+      <LiveTestRunnerHud />
+    </LiveTestRunnerProvider>
+  ),
 });
 
 const loginRoute = createRoute({

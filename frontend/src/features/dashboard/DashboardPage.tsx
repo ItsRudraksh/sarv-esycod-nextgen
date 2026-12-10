@@ -9,15 +9,19 @@ import {
   FlaskConical,
   Layers,
   Package,
+  Play,
   Plus,
   Scale,
   ShieldCheck,
   Tag,
   Users,
+  Video,
 } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 import type { BatchStatusCode, DashboardSummary } from '../../lib/types';
 import { useCurrentUser } from '../auth/authQueries';
+import { useLiveTestRunner } from '../live-tester/LiveTestRunnerContext';
+import type { PhaseNumber } from '../live-tester/phaseSuites';
 import { useBatches, useChecklists } from '../batches/batchQueries';
 import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
@@ -34,6 +38,7 @@ export const dashboardKeys = {
 };
 
 interface PhaseItem {
+  phaseNumber: number;
   phase: string;
   title: string;
   scope: string;
@@ -42,30 +47,35 @@ interface PhaseItem {
 
 const ROADMAP_PHASES: PhaseItem[] = [
   {
+    phaseNumber: 1,
     phase: 'Phase 1',
     title: 'Identity, RBAC & Master Data',
     scope: 'Session CSRF auth, 2-layer RBAC, idle lock, manufacturers, catalog & products.',
     status: 'active',
   },
   {
+    phaseNumber: 2,
     phase: 'Phase 2',
     title: 'Batch Workflow & 21 CFR Part 11',
     scope: '5-state batch lifecycle, container weight grid, QA checklists & dual e-signatures.',
     status: 'active',
   },
   {
+    phaseNumber: 3,
     phase: 'Phase 3',
     title: 'Ed25519 QR Engine & Print Center',
     scope: '14-field signed QR codes, public /verify portal, PDF & Zebra ZPL audited prints.',
     status: 'active',
   },
   {
+    phaseNumber: 4,
     phase: 'Phase 4',
     title: 'Immutable Audit Trail & Analytics',
     scope: 'Virtualized jOOQ audit explorer over 162k+ rows and command palette.',
     status: 'queued',
   },
   {
+    phaseNumber: 5,
     phase: 'Phase 5',
     title: 'Hardening, ETL & Production Go-Live',
     scope: 'Full iPhone Duo visual QA, OWASP audit, legacy migration & Caddy TLS deployment.',
@@ -75,6 +85,14 @@ const ROADMAP_PHASES: PhaseItem[] = [
 
 export function DashboardPage() {
   const { data: user } = useCurrentUser();
+  const {
+    isRunning,
+    recordEnabled,
+    phaseScores,
+    setRecordEnabled,
+    runPhase,
+    runFullSuite,
+  } = useLiveTestRunner();
   const { data: summary, isLoading, isError } = useQuery({
     queryKey: dashboardKeys.summary,
     queryFn: () => apiFetch<DashboardSummary>('/api/v1/dashboard/summary'),
@@ -394,43 +412,100 @@ export function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card className="@3xl/main:col-span-7">
-          <CardHeader>
-            <CardTitle>Phase 1–5 Platform Readiness</CardTitle>
-            <CardDescription>
-              Incremental rollout status across ESYCOD NextGen compliance milestones.
-            </CardDescription>
+        <Card className="min-w-0 overflow-hidden @3xl/main:col-span-7">
+          <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0">
+              <CardTitle>Phase 1–5 Platform Readiness</CardTitle>
+              <CardDescription>
+                Incremental rollout status &amp; live in-browser E2E test runner (Phases 1–3).
+              </CardDescription>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant={recordEnabled ? 'destructive' : 'outline'}
+                className="min-h-9 gap-1.5 text-xs"
+                disabled={isRunning}
+                onClick={() => setRecordEnabled(!recordEnabled)}
+                aria-pressed={recordEnabled}
+                title="Record this browser tab as .webm during the live test run"
+              >
+                <Video className="size-3.5" aria-hidden="true" />
+                {recordEnabled ? 'Rec On' : 'Record Tab'}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                className="min-h-9 gap-1.5 text-xs"
+                disabled={isRunning}
+                onClick={() => void runFullSuite()}
+              >
+                <Play className="size-3.5" aria-hidden="true" />
+                Test Full (Ph 1–3)
+              </Button>
+            </div>
           </CardHeader>
           <CardContent className="space-y-3">
-            {ROADMAP_PHASES.map((item) => (
-              <div
-                key={item.phase}
-                className="flex items-start gap-3 rounded-xl border border-border bg-surface/60 px-4 py-3"
-              >
-                <div className="mt-0.5 shrink-0">
-                  {item.status === 'active' ? (
-                    <CheckCircle2 className="size-4 text-success" aria-hidden="true" />
-                  ) : (
-                    <Clock className="size-4 text-muted-foreground" aria-hidden="true" />
-                  )}
-                </div>
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono-tabular text-xs font-semibold text-primary">
-                      {item.phase}
-                    </span>
-                    <span className="text-sm font-bold text-foreground">{item.title}</span>
-                    <Badge
-                      variant={item.status === 'active' ? 'success' : 'secondary'}
-                      className="ml-auto text-[10px]"
-                    >
-                      {item.status === 'active' ? 'Live' : 'Queued'}
-                    </Badge>
+            {ROADMAP_PHASES.map((item) => {
+              const testable = item.status === 'active' && item.phaseNumber <= 3;
+              const score = testable
+                ? phaseScores[item.phaseNumber as PhaseNumber]
+                : undefined;
+              return (
+                <div
+                  key={item.phase}
+                  className="flex items-start gap-3 rounded-xl border border-border bg-surface/60 px-3.5 py-3 sm:px-4"
+                >
+                  <div className="mt-0.5 shrink-0">
+                    {item.status === 'active' ? (
+                      <CheckCircle2 className="size-4 text-success" aria-hidden="true" />
+                    ) : (
+                      <Clock className="size-4 text-muted-foreground" aria-hidden="true" />
+                    )}
                   </div>
-                  <p className="text-xs leading-relaxed text-muted-foreground">{item.scope}</p>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono-tabular text-xs font-semibold text-primary">
+                        {item.phase}
+                      </span>
+                      <span className="text-sm font-bold text-foreground">{item.title}</span>
+                      <div className="ml-auto flex flex-wrap items-center gap-1.5">
+                        {score && (
+                          <Badge
+                            variant={score.failed === 0 ? 'success' : 'destructive'}
+                            className="font-mono-tabular text-[10px]"
+                          >
+                            {score.passed}/{score.total} {score.failed === 0 ? 'Passed' : 'Failed'}
+                          </Badge>
+                        )}
+                        <Badge
+                          variant={item.status === 'active' ? 'success' : 'secondary'}
+                          className="text-[10px]"
+                        >
+                          {item.status === 'active' ? 'Live' : 'Queued'}
+                        </Badge>
+                        {testable && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="h-7 gap-1 px-2.5 text-xs"
+                            disabled={isRunning}
+                            onClick={() => void runPhase(item.phaseNumber as PhaseNumber)}
+                            aria-label={`Test ${item.phase}`}
+                          >
+                            <Play className="size-3" aria-hidden="true" />
+                            Test
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                    <p className="text-xs leading-relaxed text-muted-foreground">{item.scope}</p>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </CardContent>
         </Card>
       </div>

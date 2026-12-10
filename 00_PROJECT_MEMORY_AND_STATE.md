@@ -1,7 +1,7 @@
 # ESYCOD NextGen — Project Memory & Execution State
 
 **Last Updated**: 2026-12-10
-**Current Phase**: Phase 3 Delivered (Ed25519 QR Engine, Controlled Print Center, Scanner & Public `/verify/$sscc`) — Ready for Phase 4
+**Current Phase**: Phase 3.5 Delivered (Live In-Browser E2E Phase Test Runner + Tab Recording) — Ready for Phase 4
 **Client**: M/s Sarv Biolabs Private Limited (Kala Amb, Himachal Pradesh, India — Drug Lic: `S-MNB/08/07`)
 
 ---
@@ -26,5 +26,6 @@
 - [x] **Phase 1**: Session/CSRF Auth, 2-Layer RBAC, Idle Lock, Users, Manufacturers, Catalog, Products & 19-char UPIC (`06fd165`)
 - [x] **Phase 2**: 5-State Batch Lifecycle, Container Weight Grid & GWQ Precision, QA Checklists, 21 CFR Part 11 E-Signatures (`12f54e7` / `f380cb5`)
 - [x] **Phase 3**: Ed25519 Signed 14-Field QR Engine, Controlled Label PDF (`F/QA/058/02-02`) & Zebra ZPL Print Center, Packing Slip PDF, Audited Reprints with E-Signature, Internal QR Scanner, Public Regulator `/verify/$sscc` Portal
+- [x] **Phase 3.5**: Live In-Browser Automated E2E Phase Test Runner (Dashboard per-phase & full-suite triggers, persistent HUD across routes including `/verify`, DOM spotlighting, JSON report export, optional `.webm` browser tab recording)
 - [ ] **Phase 4**: Immutable Audit Trail Explorer (jOOQ + TanStack Virtual over 162k+ rows), Global Command Palette (`Ctrl+K`), Compliance Reporting & CSV/PDF Exports
 - [ ] **Phase 5**: Full iPhone Duo Visual QA, OWASP ASVS Hardening, Legacy Data ETL Migration & Native Windows Caddy TLS Go-Live

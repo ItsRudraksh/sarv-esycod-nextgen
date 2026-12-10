@@ -99,3 +99,12 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Live In-Browser E2E Test Runner DOM Spotlight */
+.e2e-spotlight {
+  outline: 3px solid var(--color-sarv-cyan) !important;
+  outline-offset: 4px;
+  border-radius: 0.75rem;
+  box-shadow: 0 0 0 6px color-mix(in oklch, var(--color-sarv-cyan) 22%, transparent);
+  transition: outline 0.2s ease, box-shadow 0.2s ease;
+}
