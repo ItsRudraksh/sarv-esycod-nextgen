@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, type ComponentType } from 'react';
-import { useNavigate } from '@tanstack/react-router';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo, useState, type ComponentType } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import {
   Building2,
   ClipboardCheck,
@@ -15,10 +15,10 @@ import {
   ScanLine,
   ScrollText,
   Users,
-} from 'lucide-react';
-import { apiFetch } from '../../lib/api';
-import type { GlobalSearchResponse, UserProfile } from '../../lib/types';
-import { Badge } from '../ui/badge';
+} from "lucide-react";
+import { apiFetch } from "../../lib/api";
+import type { GlobalSearchResponse, UserProfile } from "../../lib/types";
+import { Badge } from "../ui/badge";
 import {
   CommandDialog,
   CommandEmpty,
@@ -28,7 +28,7 @@ import {
   CommandList,
   CommandSeparator,
   CommandShortcut,
-} from '../ui/command';
+} from "../ui/command";
 
 export interface CommandPaletteProps {
   open: boolean;
@@ -41,15 +41,15 @@ interface QuickActionItem {
   label: string;
   keywords: string;
   to:
-    | '/'
-    | '/batches'
-    | '/batches/new'
-    | '/checklists'
-    | '/products'
-    | '/manufacturers'
-    | '/catalog'
-    | '/audit'
-    | '/users';
+    | "/"
+    | "/batches"
+    | "/batches/new"
+    | "/checklists"
+    | "/products"
+    | "/manufacturers"
+    | "/catalog"
+    | "/audit"
+    | "/users";
   shortcut?: string;
   icon: ComponentType<{ className?: string }>;
   roles?: string[];
@@ -57,73 +57,73 @@ interface QuickActionItem {
 
 const QUICK_ACTIONS: QuickActionItem[] = [
   {
-    id: 'nav-dashboard',
-    label: 'Dashboard Overview',
-    keywords: 'home overview kpi bento analytics metrics',
-    to: '/',
-    shortcut: 'G D',
+    id: "nav-dashboard",
+    label: "Dashboard",
+    keywords: "home overview kpi metrics",
+    to: "/",
+    shortcut: "G D",
     icon: LayoutDashboard,
   },
   {
-    id: 'nav-batches',
-    label: 'Batch Manufacturing & QA Queue',
-    keywords: 'batches production qa approve print scan',
-    to: '/batches',
-    shortcut: 'G B',
+    id: "nav-batches",
+    label: "Batches & QA Queue",
+    keywords: "batches production qa approve print scan",
+    to: "/batches",
+    shortcut: "G B",
     icon: FlaskConical,
   },
   {
-    id: 'nav-batch-new',
-    label: 'Create New Production Batch',
-    keywords: 'new batch create workbench containers weights',
-    to: '/batches/new',
-    shortcut: 'N B',
+    id: "nav-batch-new",
+    label: "New Production Batch",
+    keywords: "new batch create containers weights",
+    to: "/batches/new",
+    shortcut: "N B",
     icon: Plus,
   },
   {
-    id: 'nav-checklists',
-    label: 'QA Checklist Templates',
-    keywords: 'checklists gmp inspection templates',
-    to: '/checklists',
+    id: "nav-checklists",
+    label: "QA Checklists",
+    keywords: "checklists gmp inspection templates",
+    to: "/checklists",
     icon: ClipboardCheck,
   },
   {
-    id: 'nav-products',
-    label: 'Product Master & UPICs',
-    keywords: 'products upic formulations api',
-    to: '/products',
+    id: "nav-products",
+    label: "Products",
+    keywords: "products upic formulations api",
+    to: "/products",
     icon: Package,
   },
   {
-    id: 'nav-manufacturers',
-    label: 'Manufacturers & GMP Sites',
-    keywords: 'manufacturers sites license gst',
-    to: '/manufacturers',
+    id: "nav-manufacturers",
+    label: "Manufacturers",
+    keywords: "manufacturers sites license gst",
+    to: "/manufacturers",
     icon: Building2,
   },
   {
-    id: 'nav-catalog',
-    label: 'Catalog (Categories, Types & UOMs)',
-    keywords: 'catalog uom categories product types',
-    to: '/catalog',
+    id: "nav-catalog",
+    label: "Catalog & Units",
+    keywords: "catalog uom categories product types",
+    to: "/catalog",
     icon: Layers,
   },
   {
-    id: 'nav-audit',
-    label: 'Immutable Audit Trail Explorer',
-    keywords: 'audit trail logs 21 cfr part 11 diff csv compliance',
-    to: '/audit',
-    shortcut: 'G A',
+    id: "nav-audit",
+    label: "Audit Trail",
+    keywords: "audit trail logs compliance history csv",
+    to: "/audit",
+    shortcut: "G A",
     icon: ScrollText,
-    roles: ['ADMIN', 'MANAGER'],
+    roles: ["ADMIN", "MANAGER"],
   },
   {
-    id: 'nav-users',
-    label: 'Users & 2-Layer RBAC',
-    keywords: 'users rbac permissions unlock accounts admin',
-    to: '/users',
+    id: "nav-users",
+    label: "Users & Access",
+    keywords: "users roles permissions unlock accounts admin",
+    to: "/users",
     icon: Users,
-    roles: ['ADMIN'],
+    roles: ["ADMIN"],
   },
 ];
 
@@ -133,30 +133,27 @@ export function CommandPalette({
   user,
 }: CommandPaletteProps) {
   const navigate = useNavigate();
-  const [query, setQuery] = useState('');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
 
-  // Global Ctrl+K / Cmd+K shortcut
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         onOpenChange(!open);
       }
     }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [open, onOpenChange]);
 
-  // Reset search input when closing
   useEffect(() => {
     if (!open) {
-      setQuery('');
-      setDebouncedQuery('');
+      setQuery("");
+      setDebouncedQuery("");
     }
   }, [open]);
 
-  // 200ms debounce for live server search
   useEffect(() => {
     const trimmed = query.trim();
     const timer = window.setTimeout(() => {
@@ -168,7 +165,7 @@ export function CommandPalette({
   const searchEnabled = open && debouncedQuery.length >= 2;
 
   const searchQuery = useQuery({
-    queryKey: ['global-search', debouncedQuery],
+    queryKey: ["global-search", debouncedQuery],
     queryFn: () =>
       apiFetch<GlobalSearchResponse>(
         `/api/v1/search?q=${encodeURIComponent(debouncedQuery)}`,
@@ -211,20 +208,20 @@ export function CommandPalette({
       open={open}
       onOpenChange={onOpenChange}
       shouldFilter={false}
-      title="ESYCOD Global Command Palette"
-      description="Search batches, container SSCCs, products, manufacturers, or navigate quickly."
+      title="Quick Search"
+      description="Search batches, containers, products, or jump to any page."
     >
       <CommandInput
         value={query}
         onValueChange={setQuery}
-        placeholder="Search batch no., SSCC, UPIC, product, or jump to module…"
-        aria-label="Global command search"
+        placeholder="Search batch number, SSCC, product, or page…"
+        aria-label="Quick search"
       />
       <CommandList>
         {searchEnabled && searchQuery.isFetching && (
           <div className="flex items-center gap-2 px-4 py-3 text-xs text-muted-foreground">
             <Loader2 className="size-3.5 animate-spin text-primary" aria-hidden="true" />
-            <span>Searching live records for &ldquo;{debouncedQuery}&rdquo;…</span>
+            <span>Searching for &ldquo;{debouncedQuery}&rdquo;…</span>
           </div>
         )}
 
@@ -232,12 +229,11 @@ export function CommandPalette({
           visibleQuickActions.length === 0 &&
           (!searchEnabled || !hasServerResults) && (
             <CommandEmpty>
-              No matching commands or records found
-              {debouncedQuery ? ` for "${debouncedQuery}"` : ''}.
+              No matching records found
+              {debouncedQuery ? ` for "${debouncedQuery}"` : ""}.
             </CommandEmpty>
           )}
 
-        {/* Live Server Results: Batches */}
         {results && results.batches && results.batches.length > 0 && (
           <CommandGroup heading={`Batches (${results.batches.length})`}>
             {results.batches.map((item) => {
@@ -250,7 +246,7 @@ export function CommandPalette({
                     onSelect={() =>
                       runNavigation(() =>
                         navigate({
-                          to: '/batches',
+                          to: "/batches",
                           search: { q: item.code || item.title },
                         }),
                       )
@@ -282,7 +278,7 @@ export function CommandPalette({
                         onClick={() =>
                           runNavigation(() =>
                             navigate({
-                              to: '/batches/$batchId/print',
+                              to: "/batches/$batchId/print",
                               params: { batchId: batchIdStr },
                             }),
                           )
@@ -290,14 +286,14 @@ export function CommandPalette({
                         className="inline-flex items-center gap-1 rounded-md border border-primary/25 bg-sarv-cyan-soft/50 px-2 py-1 text-[11px] font-semibold text-primary transition-colors hover:bg-sarv-cyan-soft"
                       >
                         <Printer className="size-3" aria-hidden="true" />
-                        Print Center
+                        Print Labels
                       </button>
                       <button
                         type="button"
                         onClick={() =>
                           runNavigation(() =>
                             navigate({
-                              to: '/batches/$batchId/scan',
+                              to: "/batches/$batchId/scan",
                               params: { batchId: batchIdStr },
                             }),
                           )
@@ -305,7 +301,7 @@ export function CommandPalette({
                         className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2 py-1 text-[11px] font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary"
                       >
                         <ScanLine className="size-3" aria-hidden="true" />
-                        QR Scanner
+                        Scan QR
                       </button>
                     </div>
                   )}
@@ -315,11 +311,10 @@ export function CommandPalette({
           </CommandGroup>
         )}
 
-        {/* Live Server Results: Containers / SSCCs */}
         {results && results.containers && results.containers.length > 0 && (
           <>
             <CommandSeparator />
-            <CommandGroup heading={`Containers & SSCCs (${results.containers.length})`}>
+            <CommandGroup heading={`Containers (${results.containers.length})`}>
               {results.containers.map((item) => (
                 <CommandItem
                   key={`container-${item.id}`}
@@ -328,12 +323,12 @@ export function CommandPalette({
                     runNavigation(() => {
                       if (item.batchId) {
                         return navigate({
-                          to: '/batches/$batchId/print',
+                          to: "/batches/$batchId/print",
                           params: { batchId: String(item.batchId) },
                         });
                       }
                       return navigate({
-                        to: '/batches',
+                        to: "/batches",
                         search: { q: item.code || item.title },
                       });
                     })
@@ -353,7 +348,6 @@ export function CommandPalette({
           </>
         )}
 
-        {/* Live Server Results: Products */}
         {results && results.products && results.products.length > 0 && (
           <>
             <CommandSeparator />
@@ -362,7 +356,7 @@ export function CommandPalette({
                 <CommandItem
                   key={`product-${item.id}`}
                   value={`product-${item.id}-${item.code}`}
-                  onSelect={() => runNavigation(() => navigate({ to: '/products' }))}
+                  onSelect={() => runNavigation(() => navigate({ to: "/products" }))}
                 >
                   <Package className="shrink-0 text-primary" aria-hidden="true" />
                   <div className="min-w-0 flex-1">
@@ -378,7 +372,6 @@ export function CommandPalette({
           </>
         )}
 
-        {/* Live Server Results: Manufacturers */}
         {results && results.manufacturers && results.manufacturers.length > 0 && (
           <>
             <CommandSeparator />
@@ -387,7 +380,7 @@ export function CommandPalette({
                 <CommandItem
                   key={`mfg-${item.id}`}
                   value={`mfg-${item.id}-${item.code}`}
-                  onSelect={() => runNavigation(() => navigate({ to: '/manufacturers' }))}
+                  onSelect={() => runNavigation(() => navigate({ to: "/manufacturers" }))}
                 >
                   <Building2 className="shrink-0 text-primary" aria-hidden="true" />
                   <div className="min-w-0 flex-1">
@@ -403,9 +396,8 @@ export function CommandPalette({
 
         {hasServerResults && visibleQuickActions.length > 0 && <CommandSeparator />}
 
-        {/* Instant Client-Side Quick Actions & Navigation */}
         {visibleQuickActions.length > 0 && (
-          <CommandGroup heading="Quick Actions & Navigation">
+          <CommandGroup heading="Pages & Quick Actions">
             {visibleQuickActions.map((item) => {
               const Icon = item.icon;
               return (
@@ -425,7 +417,7 @@ export function CommandPalette({
       </CommandList>
 
       <div className="flex items-center justify-between border-t border-border bg-surface px-3.5 py-2 text-[11px] text-muted-foreground">
-        <span>Type 2+ characters to search live records</span>
+        <span>Type 2+ characters to search records</span>
         <span className="font-mono-tabular">ESC to close</span>
       </div>
     </CommandDialog>

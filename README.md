@@ -82,3 +82,10 @@ pwsh .\scripts\migrate-legacy.ps1 -DryRun
 - **PostgreSQL Sessions & OpenAPI**: `spring-boot-starter-session-jdbc` + Flyway `V2__phase6_spring_session_and_uoms.sql` (45 ISO UOMs + `SPRING_SESSION` tables) + `springdoc-openapi-starter-webmvc-ui` 3.2.1 (dev-only).
 - **Cross-Browser QR Scanner**: Native `BarcodeDetector` + automatic `html5-qrcode` fallback + printed label photo upload with WebP proof compression.
 - **Radix shadcn/ui & Emil/Impeccable Polish**: Full Radix `Checkbox`, `Label`, `Tabs`, `Select`, `active:scale-[0.97]` tactile press feedback, zero `transition-all`, `@container` queries, global `Ctrl+S` save shortcut, and `@tanstack/react-form` integration.
+
+### Phase 7 — Official shadcn/ui CLI, Dark Mode, Human-First UX Copy, Custom 404 & Installable PWA
+- **Official shadcn/ui CLI**: Full migration across all 14 screens to official shadcn components (`Select`, `Checkbox`, `Textarea`, `Tabs`, `Alert`, `Skeleton`, `Empty`, `Tooltip`, `DropdownMenu`, `Sonner`).
+- **Clinical Dark Mode**: OKLCH Light/Dark/System theme switcher (`next-themes`) across authenticated shell, login, public verification portal, and custom 404 page.
+- **Human-First Copy & States**: Plain operational terminology across all pages with standardized `<Skeleton>`, `<Alert>`, and `<Empty>` states plus `<Tooltip>` hints on key actions.
+- **Installable PWA**: `vite-plugin-pwa` manifest, Sarv Biolabs icons (`192px`, `512px`, maskable, Apple Touch), `PwaUpdatePrompt` reload toast, and production Caddy service-worker headers.
+- **Visual Audit**: Run `pnpm exec playwright test e2e/phase7-visual-audit.spec.ts --project="desktop-standard"` to capture all screens across mobile, tablet, desktop, and dark mode into `frontend/audit-screenshots/`.

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   createColumnHelper,
   flexRender,
@@ -6,8 +6,9 @@ import {
   getSortedRowModel,
   useReactTable,
   type SortingState,
-} from '@tanstack/react-table';
+} from "@tanstack/react-table";
 import {
+  AlertCircle,
   ArrowUpDown,
   CheckCircle2,
   Clock,
@@ -16,16 +17,17 @@ import {
   Plus,
   Search,
   ShieldCheck,
-} from 'lucide-react';
-import { toast } from 'sonner';
-import { z } from 'zod';
-import { ApiError } from '../../lib/api';
-import type { Product, ProductPayload } from '../../lib/types';
-import { formatDate } from '../../lib/utils';
-import { useCurrentUser } from '../auth/authQueries';
-import { Badge } from '../../components/ui/badge';
-import { Button } from '../../components/ui/button';
-import { Card, CardContent } from '../../components/ui/card';
+} from "lucide-react";
+import { toast } from "sonner";
+import { z } from "zod";
+import { ApiError } from "../../lib/api";
+import type { Product, ProductPayload } from "../../lib/types";
+import { formatDate } from "../../lib/utils";
+import { useCurrentUser } from "../auth/authQueries";
+import { Alert, AlertDescription } from "../../components/ui/alert";
+import { Badge } from "../../components/ui/badge";
+import { Button } from "../../components/ui/button";
+import { Card, CardContent } from "../../components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -33,9 +35,31 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '../../components/ui/dialog';
-import { Input, NativeSelect, Textarea } from '../../components/ui/input';
-import { Label } from '../../components/ui/label';
+} from "../../components/ui/dialog";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "../../components/ui/empty";
+import { Input } from "../../components/ui/input";
+import { Label } from "../../components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../../components/ui/select";
+import { Skeleton } from "../../components/ui/skeleton";
+import { Textarea } from "../../components/ui/textarea";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "../../components/ui/tooltip";
 import {
   useApproveProduct,
   useCategories,
@@ -44,11 +68,13 @@ import {
   useProductTypes,
   useSaveProduct,
   useUoms,
-} from './masterDataQueries';
+} from "./masterDataQueries";
+
+const NONE_VALUE = "__none__";
 
 const productSchema = z.object({
-  code: z.string().trim().min(2, 'Product code is required.').max(64),
-  name: z.string().trim().min(2, 'Product name is required.').max(255),
+  code: z.string().trim().min(2, "Product code is required.").max(64),
+  name: z.string().trim().min(2, "Product name is required.").max(255),
   typeId: z.string(),
   categoryId: z.string(),
   uomId: z.string(),
@@ -79,19 +105,19 @@ interface ProductFormState {
 }
 
 const EMPTY_FORM: ProductFormState = {
-  code: '',
-  name: '',
-  typeId: '',
-  categoryId: '',
-  uomId: '',
-  manufacturerId: '',
-  casNo: '',
-  ndcNo: '',
-  drugLicNo: '',
-  market: '',
-  revisionNo: '',
-  storage: '',
-  remarks: '',
+  code: "",
+  name: "",
+  typeId: "",
+  categoryId: "",
+  uomId: "",
+  manufacturerId: "",
+  casNo: "",
+  ndcNo: "",
+  drugLicNo: "",
+  market: "",
+  revisionNo: "",
+  storage: "",
+  remarks: "",
 };
 
 function toNull(value: string): string | null {
@@ -100,7 +126,7 @@ function toNull(value: string): string | null {
 }
 
 function toIdOrNull(value: string): number | null {
-  if (!value) return null;
+  if (!value || value === NONE_VALUE) return null;
   const num = Number(value);
   return Number.isFinite(num) && num > 0 ? num : null;
 }
@@ -110,11 +136,11 @@ const columnHelper = createColumnHelper<Product>();
 export function ProductsPage() {
   const { data: currentUser } = useCurrentUser();
   const canApprove = Boolean(
-    currentUser && (currentUser.canApproveProduct || currentUser.groupCode === 'ADMIN'),
+    currentUser && (currentUser.canApproveProduct || currentUser.groupCode === "ADMIN"),
   );
 
-  const [rawSearch, setRawSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [rawSearch, setRawSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [sorting, setSorting] = useState<SortingState>([]);
 
   useEffect(() => {
@@ -142,7 +168,7 @@ export function ProductsPage() {
       ...EMPTY_FORM,
       manufacturerId: manufacturersQuery.data?.[0]?.id
         ? String(manufacturersQuery.data[0].id)
-        : '',
+        : "",
     });
     setFormError(null);
     setDialogOpen(true);
@@ -153,17 +179,17 @@ export function ProductsPage() {
     setForm({
       code: product.code,
       name: product.name,
-      typeId: product.typeId ? String(product.typeId) : '',
-      categoryId: product.categoryId ? String(product.categoryId) : '',
-      uomId: product.uomId ? String(product.uomId) : '',
-      manufacturerId: product.manufacturerId ? String(product.manufacturerId) : '',
-      casNo: product.casNo ?? '',
-      ndcNo: product.ndcNo ?? '',
-      drugLicNo: product.drugLicNo ?? '',
-      market: product.market ?? '',
-      revisionNo: product.revisionNo ?? '',
-      storage: product.storage ?? '',
-      remarks: product.remarks ?? '',
+      typeId: product.typeId ? String(product.typeId) : "",
+      categoryId: product.categoryId ? String(product.categoryId) : "",
+      uomId: product.uomId ? String(product.uomId) : "",
+      manufacturerId: product.manufacturerId ? String(product.manufacturerId) : "",
+      casNo: product.casNo ?? "",
+      ndcNo: product.ndcNo ?? "",
+      drugLicNo: product.drugLicNo ?? "",
+      market: product.market ?? "",
+      revisionNo: product.revisionNo ?? "",
+      storage: product.storage ?? "",
+      remarks: product.remarks ?? "",
     });
     setFormError(null);
     setDialogOpen(true);
@@ -174,7 +200,7 @@ export function ProductsPage() {
       await approveProduct.mutateAsync(product.id);
       toast.success(`Approved ${product.code}`);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.detail : 'Unable to approve product.');
+      toast.error(err instanceof ApiError ? err.detail : "Could not approve product.");
     }
   }
 
@@ -184,7 +210,7 @@ export function ProductsPage() {
 
     const parsed = productSchema.safeParse(form);
     if (!parsed.success) {
-      setFormError(parsed.error.issues[0]?.message ?? 'Please check required fields.');
+      setFormError(parsed.error.issues[0]?.message ?? "Please check required fields.");
       return;
     }
 
@@ -206,63 +232,65 @@ export function ProductsPage() {
 
     try {
       await saveProduct.mutateAsync({ id: editing?.id, payload });
-      toast.success(editing ? 'Product updated' : 'Product created with UPIC');
+      toast.success(editing ? "Product updated" : "Product added");
       setDialogOpen(false);
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.detail : 'Unable to save product.');
+      setFormError(err instanceof ApiError ? err.detail : "Could not save product.");
     }
   }
 
   const columns = useMemo(
     () => [
-      columnHelper.accessor('code', {
-        header: 'Code / UPIC',
+      columnHelper.accessor("code", {
+        header: "Code / UPIC",
         cell: (info) => {
           const row = info.row.original;
           return (
             <div className="space-y-0.5">
               <p className="font-mono-tabular text-sm font-bold text-foreground">{row.code}</p>
-              <p
-                className="font-mono-tabular text-[11px] text-primary"
-                title="19-character Unique Product Identification Code"
-              >
-                {row.upic || 'Pending UPIC'}
-              </p>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <p className="w-fit font-mono-tabular text-[11px] text-primary">
+                    {row.upic || "Assigned on save"}
+                  </p>
+                </TooltipTrigger>
+                <TooltipContent>Unique Product Identification Code (19 characters)</TooltipContent>
+              </Tooltip>
             </div>
           );
         },
       }),
-      columnHelper.accessor('name', {
-        header: 'Product Name',
+      columnHelper.accessor("name", {
+        header: "Product Name",
         cell: (info) => {
           const row = info.row.original;
           return (
             <div className="max-w-xs space-y-0.5">
               <p className="font-semibold text-foreground">{row.name}</p>
               <p className="truncate text-xs text-muted-foreground">
-                {[row.categoryName, row.typeName, row.uomCode].filter(Boolean).join(' · ') || '—'}
+                {[row.categoryName, row.typeName, row.uomCode].filter(Boolean).join(" · ") || "—"}
               </p>
             </div>
           );
         },
       }),
-      columnHelper.accessor('manufacturerName', {
-        header: 'Regulatory / Site',
+      columnHelper.accessor("manufacturerName", {
+        header: "Site & Licence",
         cell: (info) => {
           const row = info.row.original;
           return (
             <div className="space-y-0.5 text-xs">
-              <p className="font-medium text-foreground">{row.manufacturerName || '—'}</p>
+              <p className="font-medium text-foreground">{row.manufacturerName || "—"}</p>
               <p className="font-mono-tabular text-muted-foreground">
-                {row.casNo ? `CAS ${row.casNo}` : 'CAS —'}
-                {row.drugLicNo ? ` · ${row.drugLicNo}` : ''}
+                {row.casNo ? `CAS ${row.casNo}` : "CAS —"}
+                {row.drugLicNo ? ` · ${row.drugLicNo}` : ""}
               </p>
             </div>
           );
         },
       }),
-      columnHelper.accessor('approvedOn', {
-        header: 'QA Approval',
+      columnHelper.accessor("approvedOn", {
+        header: "QA Status",
         cell: (info) => {
           const row = info.row.original;
           if (row.approvedOn) {
@@ -273,7 +301,7 @@ export function ProductsPage() {
                   Approved
                 </Badge>
                 <p className="text-[11px] text-muted-foreground">
-                  {row.approvedByName || 'QA'} · {formatDate(row.approvedOn)}
+                  {row.approvedByName || "QA"} · {formatDate(row.approvedOn)}
                 </p>
               </div>
             );
@@ -287,22 +315,27 @@ export function ProductsPage() {
         },
       }),
       columnHelper.display({
-        id: 'actions',
+        id: "actions",
         header: () => <span className="sr-only">Actions</span>,
         cell: (info) => {
           const row = info.row.original;
           return (
             <div className="flex items-center justify-end gap-2">
               {canApprove && !row.approvedOn && (
-                <Button
-                  variant="subtle"
-                  size="sm"
-                  onClick={() => handleApprove(row)}
-                  disabled={approveProduct.isPending}
-                >
-                  <ShieldCheck className="size-3.5" />
-                  Approve
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="subtle"
+                      size="sm"
+                      onClick={() => handleApprove(row)}
+                      disabled={approveProduct.isPending}
+                    >
+                      <ShieldCheck className="size-3.5" />
+                      Approve
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Approve product for batch production</TooltipContent>
+                </Tooltip>
               )}
               <Button variant="outline" size="sm" onClick={() => openEdit(row)}>
                 <Pencil className="size-3.5" />
@@ -332,11 +365,10 @@ export function ProductsPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
-            Product Master
+            Products
           </h1>
           <p className="text-sm text-muted-foreground">
-            Controlled API &amp; phytochemical product catalog with auto-generated 19-char UPICs
-            and QA approval gates.
+            Active ingredients and formulations, product codes (UPIC), and QA approval status.
           </p>
         </div>
         <Button onClick={openCreate}>
@@ -362,21 +394,21 @@ export function ProductsPage() {
           />
         </div>
         <p className="font-mono-tabular text-xs text-muted-foreground">
-          {products.length} {products.length === 1 ? 'product' : 'products'}
+          {products.length} {products.length === 1 ? "product" : "products"}
         </p>
       </div>
 
       {productsQuery.isError && (
-        <div
-          role="alert"
-          className="rounded-xl border border-destructive/30 bg-destructive-soft px-4 py-3 text-sm text-destructive"
-        >
-          Unable to load products. Please refresh and verify API connectivity.
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" aria-hidden="true" />
+          <AlertDescription>
+            Could not load products. Refresh the page and try again.
+          </AlertDescription>
+        </Alert>
       )}
 
       {/* Desktop / Tablet TanStack Table (>= 640px) */}
-      <div className="hidden overflow-x-auto rounded-xl border border-border bg-background sm:block">
+      <div className="hidden overflow-x-auto rounded-xl border border-border bg-card sm:block">
         <table className="w-full border-collapse text-left text-sm">
           <thead>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -408,15 +440,37 @@ export function ProductsPage() {
           </thead>
           <tbody className="divide-y divide-border">
             {productsQuery.isLoading ? (
-              <tr>
-                <td colSpan={columns.length} className="px-4 py-10 text-center text-muted-foreground">
-                  Loading product master…
-                </td>
-              </tr>
+              Array.from({ length: 4 }).map((_, idx) => (
+                <tr key={idx}>
+                  <td colSpan={columns.length} className="px-4 py-3">
+                    <Skeleton className="h-9 w-full rounded-md" />
+                  </td>
+                </tr>
+              ))
             ) : table.getRowModel().rows.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="px-4 py-12 text-center text-muted-foreground">
-                  No products match your search criteria.
+                <td colSpan={columns.length} className="px-4 py-10">
+                  <Empty>
+                    <EmptyHeader>
+                      <EmptyMedia variant="icon">
+                        <Package className="size-5" />
+                      </EmptyMedia>
+                      <EmptyTitle>No products found</EmptyTitle>
+                      <EmptyDescription>
+                        {rawSearch
+                          ? "Try a different search term or clear your search."
+                          : "Add your first product to begin creating batches."}
+                      </EmptyDescription>
+                    </EmptyHeader>
+                    {!rawSearch && (
+                      <EmptyContent>
+                        <Button onClick={openCreate}>
+                          <Plus className="size-4" />
+                          Add Product
+                        </Button>
+                      </EmptyContent>
+                    )}
+                  </Empty>
                 </td>
               </tr>
             ) : (
@@ -434,25 +488,22 @@ export function ProductsPage() {
         </table>
       </div>
 
-      {/* Mobile Stacked Cards (< 640px, iPhone Duo 382px / 385px) */}
+      {/* Mobile Stacked Cards (< 640px) */}
       <div className="space-y-3 sm:hidden">
         {productsQuery.isLoading ? (
-          [1, 2, 3].map((n) => (
-            <div
-              key={n}
-              className="h-40 animate-pulse rounded-xl border border-border bg-background"
-            />
-          ))
+          [1, 2, 3].map((n) => <Skeleton key={n} className="h-40 w-full rounded-xl" />)
         ) : products.length === 0 ? (
-          <Card>
-            <CardContent className="flex flex-col items-center py-10 text-center">
-              <Package className="size-7 text-muted-foreground" />
-              <p className="mt-2 text-sm font-bold text-foreground">No products found</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Try clearing your search or create a new product.
-              </p>
-            </CardContent>
-          </Card>
+          <Empty className="border bg-card">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Package className="size-5" />
+              </EmptyMedia>
+              <EmptyTitle>No products found</EmptyTitle>
+              <EmptyDescription>
+                Try clearing your search or add a new product.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         ) : (
           products.map((item) => (
             <Card key={item.id}>
@@ -477,39 +528,39 @@ export function ProductsPage() {
 
                 <div className="rounded-lg border border-border bg-surface px-3 py-2">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    19-Char UPIC
+                    Product Code (UPIC)
                   </p>
                   <p className="mt-0.5 break-all font-mono-tabular text-xs font-semibold text-foreground">
-                    {item.upic || 'Auto-assigned on save'}
+                    {item.upic || "Assigned on save"}
                   </p>
                 </div>
 
                 <dl className="grid grid-cols-2 gap-2 text-xs">
                   <div>
                     <dt className="text-muted-foreground">Category</dt>
-                    <dd className="font-medium text-foreground">{item.categoryName || '—'}</dd>
+                    <dd className="font-medium text-foreground">{item.categoryName || "—"}</dd>
                   </div>
                   <div>
-                    <dt className="text-muted-foreground">Type / UOM</dt>
+                    <dt className="text-muted-foreground">Type / Unit</dt>
                     <dd className="font-medium text-foreground">
-                      {[item.typeName, item.uomCode].filter(Boolean).join(' · ') || '—'}
+                      {[item.typeName, item.uomCode].filter(Boolean).join(" · ") || "—"}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-muted-foreground">CAS No.</dt>
                     <dd className="font-mono-tabular font-medium text-foreground">
-                      {item.casNo || '—'}
+                      {item.casNo || "—"}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-muted-foreground">Market</dt>
-                    <dd className="font-medium text-foreground">{item.market || '—'}</dd>
+                    <dd className="font-medium text-foreground">{item.market || "—"}</dd>
                   </div>
                 </dl>
 
                 {item.approvedOn && (
                   <p className="text-[11px] text-muted-foreground">
-                    Approved by {item.approvedByName || 'QA'} on {formatDate(item.approvedOn)}
+                    Approved by {item.approvedByName || "QA"} on {formatDate(item.approvedOn)}
                   </p>
                 )}
 
@@ -522,7 +573,7 @@ export function ProductsPage() {
                       disabled={approveProduct.isPending}
                     >
                       <ShieldCheck className="size-4" />
-                      Approve Product
+                      Approve
                     </Button>
                   )}
                   <Button variant="outline" className="flex-1" onClick={() => openEdit(item)}>
@@ -538,33 +589,31 @@ export function ProductsPage() {
 
       {/* Create / Edit Product Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{editing ? `Edit Product — ${editing.code}` : 'Add Product'}</DialogTitle>
+            <DialogTitle>{editing ? `Edit Product — ${editing.code}` : "Add Product"}</DialogTitle>
             <DialogDescription>
               {editing?.upic ? (
                 <span>
-                  Assigned UPIC:{' '}
+                  Assigned UPIC:{" "}
                   <span className="font-mono-tabular font-semibold text-primary">
                     {editing.upic}
                   </span>
                 </span>
               ) : (
-                'A 19-character GS1-aligned UPIC is automatically generated by the backend upon creation.'
+                "A unique 19-character product code (UPIC) is generated automatically when you save."
               )}
             </DialogDescription>
           </DialogHeader>
 
           {formError && (
-            <div
-              role="alert"
-              className="mt-4 rounded-lg border border-destructive/30 bg-destructive-soft px-3.5 py-2.5 text-xs text-destructive"
-            >
-              {formError}
-            </div>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" aria-hidden="true" />
+              <AlertDescription>{formError}</AlertDescription>
+            </Alert>
           )}
 
-          <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="prod-code">Product Code *</Label>
@@ -602,68 +651,92 @@ export function ProductsPage() {
 
               <div className="space-y-1.5">
                 <Label htmlFor="prod-mfr">Manufacturer</Label>
-                <NativeSelect
-                  id="prod-mfr"
-                  value={form.manufacturerId}
-                  onChange={(e) => setForm({ ...form, manufacturerId: e.target.value })}
+                <Select
+                  value={form.manufacturerId || NONE_VALUE}
+                  onValueChange={(val) =>
+                    setForm({ ...form, manufacturerId: val === NONE_VALUE ? "" : val })
+                  }
                 >
-                  <option value="">Select manufacturer…</option>
-                  {(manufacturersQuery.data ?? []).map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name}
-                    </option>
-                  ))}
-                </NativeSelect>
+                  <SelectTrigger id="prod-mfr" className="w-full">
+                    <SelectValue placeholder="Select manufacturer…" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NONE_VALUE}>None</SelectItem>
+                    {(manufacturersQuery.data ?? []).map((m) => (
+                      <SelectItem key={m.id} value={String(m.id)}>
+                        {m.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-1.5">
                 <Label htmlFor="prod-category">Category</Label>
-                <NativeSelect
-                  id="prod-category"
-                  value={form.categoryId}
-                  onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
+                <Select
+                  value={form.categoryId || NONE_VALUE}
+                  onValueChange={(val) =>
+                    setForm({ ...form, categoryId: val === NONE_VALUE ? "" : val })
+                  }
                 >
-                  <option value="">Select category…</option>
-                  {(categoriesQuery.data ?? []).map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </NativeSelect>
+                  <SelectTrigger id="prod-category" className="w-full">
+                    <SelectValue placeholder="Select category…" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NONE_VALUE}>None</SelectItem>
+                    {(categoriesQuery.data ?? []).map((c) => (
+                      <SelectItem key={c.id} value={String(c.id)}>
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-1.5">
                 <Label htmlFor="prod-type">Product Type</Label>
-                <NativeSelect
-                  id="prod-type"
-                  value={form.typeId}
-                  onChange={(e) => setForm({ ...form, typeId: e.target.value })}
+                <Select
+                  value={form.typeId || NONE_VALUE}
+                  onValueChange={(val) =>
+                    setForm({ ...form, typeId: val === NONE_VALUE ? "" : val })
+                  }
                 >
-                  <option value="">Select product type…</option>
-                  {(typesQuery.data ?? []).map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                      {t.brandName ? ` (${t.brandName})` : ''}
-                    </option>
-                  ))}
-                </NativeSelect>
+                  <SelectTrigger id="prod-type" className="w-full">
+                    <SelectValue placeholder="Select product type…" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NONE_VALUE}>None</SelectItem>
+                    {(typesQuery.data ?? []).map((t) => (
+                      <SelectItem key={t.id} value={String(t.id)}>
+                        {t.name}
+                        {t.brandName ? ` (${t.brandName})` : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="prod-uom">Primary UOM</Label>
-                <NativeSelect
-                  id="prod-uom"
-                  value={form.uomId}
-                  onChange={(e) => setForm({ ...form, uomId: e.target.value })}
+                <Label htmlFor="prod-uom">Primary Unit</Label>
+                <Select
+                  value={form.uomId || NONE_VALUE}
+                  onValueChange={(val) =>
+                    setForm({ ...form, uomId: val === NONE_VALUE ? "" : val })
+                  }
                 >
-                  <option value="">Select UOM…</option>
-                  {(uomsQuery.data ?? []).map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.code}
-                      {u.description ? ` — ${u.description}` : ''}
-                    </option>
-                  ))}
-                </NativeSelect>
+                  <SelectTrigger id="prod-uom" className="w-full">
+                    <SelectValue placeholder="Select unit…" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NONE_VALUE}>None</SelectItem>
+                    {(uomsQuery.data ?? []).map((u) => (
+                      <SelectItem key={u.id} value={String(u.id)}>
+                        {u.code}
+                        {u.description ? ` — ${u.description}` : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-1.5">
@@ -719,7 +792,7 @@ export function ProductsPage() {
               </div>
 
               <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="prod-remarks">Remarks</Label>
+                <Label htmlFor="prod-remarks">Notes</Label>
                 <Textarea
                   id="prod-remarks"
                   value={form.remarks}
@@ -735,10 +808,10 @@ export function ProductsPage() {
               </Button>
               <Button type="submit" disabled={saveProduct.isPending}>
                 {saveProduct.isPending
-                  ? 'Saving…'
+                  ? "Saving…"
                   : editing
-                    ? 'Save Changes'
-                    : 'Create Product'}
+                    ? "Save Changes"
+                    : "Add Product"}
               </Button>
             </DialogFooter>
           </form>

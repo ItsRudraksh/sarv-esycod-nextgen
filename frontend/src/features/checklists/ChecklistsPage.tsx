@@ -8,6 +8,7 @@ import {
   type SortingState,
 } from '@tanstack/react-table';
 import {
+  AlertCircle,
   ArrowUpDown,
   CheckCircle2,
   ClipboardCheck,
@@ -24,10 +25,11 @@ import type {
   ChecklistTemplate,
   ChecklistTemplatePayload,
 } from '../../lib/types';
-import { Badge } from '../../components/ui/badge';
-import { Button } from '../../components/ui/button';
-import { Card, CardContent } from '../../components/ui/card';
-import { Checkbox } from '../../components/ui/checkbox';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -35,11 +37,31 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '../../components/ui/dialog';
-import { Input } from '../../components/ui/input';
-import { Label } from '../../components/ui/label';
-import { Select } from '../../components/ui/select';
-import { Textarea } from '../../components/ui/textarea';
+} from '@/components/ui/dialog';
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { useChecklists, useSaveChecklist } from '../batches/batchQueries';
 
 const INPUT_TYPE_LABELS: Record<ChecklistInputType, string> = {
@@ -169,7 +191,6 @@ export function ChecklistsPage() {
     }
 
     const needsOptions = form.inputType === 'DROPDOWN' || form.inputType === 'MULTI_CHOICE';
-    // Flush any uncommitted text in optionInput before saving
     const finalOptions = [...form.options];
     if (needsOptions && optionInput.trim()) {
       for (const tok of optionInput
@@ -220,7 +241,7 @@ export function ChecklistsPage() {
         },
       }),
       columnHelper.accessor('inputType', {
-        header: 'Input Type',
+        header: 'Response Format',
         cell: (info) => {
           const row = info.row.original;
           return (
@@ -252,15 +273,20 @@ export function ChecklistsPage() {
         header: () => <span className="sr-only">Actions</span>,
         cell: (info) => (
           <div className="flex justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => openEdit(info.row.original)}
-            >
-              <Pencil className="size-3.5" />
-              Edit
-            </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => openEdit(info.row.original)}
+                >
+                  <Pencil className="size-3.5" />
+                  Edit
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Edit checkpoint wording, format, or active status</TooltipContent>
+            </Tooltip>
           </div>
         ),
       }),
@@ -283,12 +309,12 @@ export function ChecklistsPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
-          <Badge variant="cyan">QA Verification Master</Badge>
+          <Badge variant="cyan">Quality Assurance</Badge>
           <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
-            QA Checklist Templates
+            QA Checklists
           </h1>
           <p className="text-sm text-muted-foreground">
-            Define standardized GMP inspection prompts evaluated during batch QA release.
+            Set up standard GMP inspection questions for reviewers to complete before batch release.
           </p>
         </div>
 
@@ -319,7 +345,7 @@ export function ChecklistsPage() {
           <label className="flex min-h-10 cursor-pointer items-center gap-2 text-xs font-semibold text-foreground">
             <Checkbox
               checked={activeOnly}
-              onChange={(e) => setActiveOnly(e.target.checked)}
+              onCheckedChange={(checked) => setActiveOnly(checked === true)}
             />
             <span>Active templates only</span>
           </label>
@@ -330,16 +356,17 @@ export function ChecklistsPage() {
       </div>
 
       {checklistsQuery.isError && (
-        <div
-          role="alert"
-          className="rounded-xl border border-destructive/30 bg-destructive-soft px-4 py-3 text-sm text-destructive"
-        >
-          Unable to load QA checklist templates. Please refresh and verify API connectivity.
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertTitle>Couldn&apos;t load QA checklists</AlertTitle>
+          <AlertDescription>
+            Check your connection to the server and refresh the page.
+          </AlertDescription>
+        </Alert>
       )}
 
       {/* Desktop / Tablet TanStack Table (>= 640px) */}
-      <div className="hidden overflow-x-auto rounded-xl border border-border bg-background sm:block">
+      <div className="hidden overflow-x-auto rounded-xl border border-border bg-card sm:block">
         <table className="w-full border-collapse text-left text-sm">
           <thead>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -372,20 +399,34 @@ export function ChecklistsPage() {
           <tbody className="divide-y divide-border">
             {checklistsQuery.isLoading ? (
               <tr>
-                <td
-                  colSpan={columns.length}
-                  className="px-4 py-10 text-center text-muted-foreground"
-                >
-                  Loading checklist templates…
+                <td colSpan={columns.length} className="p-4">
+                  <div className="space-y-2.5">
+                    {[1, 2, 3, 4].map((n) => (
+                      <Skeleton key={n} className="h-12 w-full rounded-lg" />
+                    ))}
+                  </div>
                 </td>
               </tr>
             ) : table.getRowModel().rows.length === 0 ? (
               <tr>
-                <td
-                  colSpan={columns.length}
-                  className="px-4 py-12 text-center text-muted-foreground"
-                >
-                  No checklist templates found.
+                <td colSpan={columns.length} className="p-0">
+                  <Empty className="border-0 py-12">
+                    <EmptyHeader>
+                      <EmptyMedia variant="icon">
+                        <ClipboardCheck className="size-5" aria-hidden="true" />
+                      </EmptyMedia>
+                      <EmptyTitle>No checklist templates found</EmptyTitle>
+                      <EmptyDescription>
+                        Add a QA checklist item so reviewers can sign off on batch inspections.
+                      </EmptyDescription>
+                    </EmptyHeader>
+                    <EmptyContent>
+                      <Button type="button" size="sm" onClick={openCreate}>
+                        <Plus className="size-4" />
+                        Add Checklist
+                      </Button>
+                    </EmptyContent>
+                  </Empty>
                 </td>
               </tr>
             ) : (
@@ -406,20 +447,21 @@ export function ChecklistsPage() {
       {/* Mobile Stacked Cards (< 640px) */}
       <div className="space-y-3 sm:hidden">
         {checklistsQuery.isLoading ? (
-          [1, 2, 3].map((n) => (
-            <div
-              key={n}
-              className="h-32 animate-pulse rounded-xl border border-border bg-background"
-            />
-          ))
+          [1, 2, 3].map((n) => <Skeleton key={n} className="h-32 w-full rounded-xl" />)
         ) : filtered.length === 0 ? (
           <Card>
-            <CardContent className="flex flex-col items-center py-10 text-center">
-              <ClipboardCheck className="size-7 text-muted-foreground" />
-              <p className="mt-2 text-sm font-bold text-foreground">No templates found</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Create a QA checklist template to get started.
-              </p>
+            <CardContent className="p-0">
+              <Empty className="border-0 py-10">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <ClipboardCheck className="size-5" aria-hidden="true" />
+                  </EmptyMedia>
+                  <EmptyTitle>No templates found</EmptyTitle>
+                  <EmptyDescription>
+                    Create a QA checklist template to get started.
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
             </CardContent>
           </Card>
         ) : (
@@ -472,20 +514,18 @@ export function ChecklistsPage() {
               {editing ? `Edit Checklist — ${editing.name}` : 'Add QA Checklist Template'}
             </DialogTitle>
             <DialogDescription>
-              Configure how QA reviewers record inspection results for this checkpoint.
+              Choose how QA reviewers record inspection results for this checkpoint.
             </DialogDescription>
           </DialogHeader>
 
           {formError && (
-            <div
-              role="alert"
-              className="mt-4 rounded-lg border border-destructive/30 bg-destructive-soft px-3.5 py-2.5 text-xs text-destructive"
-            >
-              {formError}
-            </div>
+            <Alert variant="destructive" className="mt-2">
+              <AlertCircle className="size-4" />
+              <AlertDescription>{formError}</AlertDescription>
+            </Alert>
           )}
 
-          <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          <form onSubmit={handleSubmit} className="mt-2 space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="chk-name">Checkpoint Name *</Label>
               <Input
@@ -510,17 +550,21 @@ export function ChecklistsPage() {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="chk-type">Input Type *</Label>
+                <Label htmlFor="chk-type">Response Format *</Label>
                 <Select
-                  id="chk-type"
                   value={form.inputType}
-                  onChange={(e) =>
-                    setForm({ ...form, inputType: e.target.value as ChecklistInputType })
+                  onValueChange={(val) =>
+                    setForm({ ...form, inputType: val as ChecklistInputType })
                   }
                 >
-                  <option value="YES_NO_NA">Yes / No / N/A</option>
-                  <option value="DROPDOWN">Dropdown Select</option>
-                  <option value="MULTI_CHOICE">Multi-Choice Checkboxes</option>
+                  <SelectTrigger id="chk-type" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="YES_NO_NA">Yes / No / N/A</SelectItem>
+                    <SelectItem value="DROPDOWN">Dropdown Select</SelectItem>
+                    <SelectItem value="MULTI_CHOICE">Multi-Choice Checkboxes</SelectItem>
+                  </SelectContent>
                 </Select>
               </div>
 
@@ -528,7 +572,9 @@ export function ChecklistsPage() {
                 <label className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-lg border border-input bg-surface px-3.5 text-sm font-medium text-foreground">
                   <Checkbox
                     checked={form.isActive}
-                    onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
+                    onCheckedChange={(checked) =>
+                      setForm({ ...form, isActive: checked === true })
+                    }
                   />
                   <span>Active Template</span>
                 </label>

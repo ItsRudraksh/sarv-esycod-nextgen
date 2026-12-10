@@ -2,12 +2,15 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Link, useParams } from '@tanstack/react-router';
 import { Html5Qrcode } from 'html5-qrcode';
 import {
+  AlertCircle,
+  AlertTriangle,
   ArrowLeft,
   Camera,
   CameraOff,
   CheckCircle2,
   ImageUp,
   Printer,
+  QrCode,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
@@ -17,10 +20,19 @@ import { ApiError } from '../../lib/api';
 import type { QrVerification } from '../../lib/types';
 import { formatDateTime } from '../../lib/utils';
 import { useBatchDetail } from '../batches/batchQueries';
-import { Badge } from '../../components/ui/badge';
-import { Button } from '../../components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
-import { Textarea } from '../../components/ui/textarea';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Textarea } from '@/components/ui/textarea';
 import { useBatchVerifications, useQrPayloads, useVerifyQr } from '../print/printQueries';
 
 interface BrowserBarcodeDetector {
@@ -97,11 +109,12 @@ export function ScannerPage() {
   async function startCamera() {
     setCameraError(null);
     if (!navigator.mediaDevices?.getUserMedia) {
-      setCameraError('Camera API unavailable in this browser. Upload a label photo or paste a signed QR payload below.');
+      setCameraError(
+        'Camera is unavailable in this browser. Upload a label photo or paste a QR code string below.',
+      );
       return;
     }
 
-    // Use native BarcodeDetector on Chromium; fall back to html5-qrcode on Safari / iPhone Duo / Firefox
     if (typeof window.BarcodeDetector === 'function') {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -119,8 +132,8 @@ export function ScannerPage() {
       } catch (err) {
         setCameraError(
           err instanceof Error
-            ? `Unable to access camera: ${err.message}. You can upload a label photo or paste a signed QR payload below.`
-            : 'Unable to access camera.',
+            ? `Unable to open camera: ${err.message}. You can upload a label photo or paste the QR code below.`
+            : 'Unable to open camera.',
         );
         return;
       }
@@ -147,7 +160,7 @@ export function ScannerPage() {
       setUsingHtml5Fallback(false);
       setCameraError(
         err instanceof Error
-          ? `Unable to start cross-browser QR scanner: ${err.message}. Use Upload Label Photo or paste the QR payload below.`
+          ? `Unable to start camera scanner: ${err.message}. Use Upload Label Photo or paste the QR code below.`
           : 'Unable to start camera scanner.',
       );
     }
@@ -224,7 +237,7 @@ export function ScannerPage() {
       }
 
       if (!decoded) {
-        toast.error('No QR code detected in the uploaded label photo.');
+        toast.error('No QR code found in the uploaded photo.');
         return;
       }
 
@@ -232,7 +245,7 @@ export function ScannerPage() {
       setManualPayload(decoded);
       await submitVerification(decoded, proofWebpBase64);
     } catch {
-      toast.error('Unable to decode QR code from uploaded image. Ensure the label QR is sharp and well-lit.');
+      toast.error('Unable to read a QR code from this photo. Make sure the label is sharp and well-lit.');
     } finally {
       setDecodingPhoto(false);
     }
@@ -241,27 +254,27 @@ export function ScannerPage() {
   async function scanFromCameraFrame() {
     if (!videoRef.current || !cameraActive || usingHtml5Fallback) return;
     if (!window.BarcodeDetector) {
-      toast.info('Native BarcodeDetector is not enabled; upload a label photo or paste the QR string below.');
+      toast.info('Upload a label photo or paste the QR code string below.');
       return;
     }
     try {
       const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
       const codes = await detector.detect(videoRef.current);
       if (codes.length === 0) {
-        toast.info('No QR code detected in frame — hold steady and try again.');
+        toast.info('No QR code detected yet — hold steady and try again.');
         return;
       }
       const rawValue = codes[0].rawValue;
       const proofWebpBase64 = captureCompressedWebp();
       await submitVerification(rawValue, proofWebpBase64);
     } catch {
-      toast.error('QR scan failed on current frame.');
+      toast.error('QR scan failed on this frame.');
     }
   }
 
   async function submitVerification(qrPayload: string, proofWebpBase64?: string) {
     if (!batch || !qrPayload.trim()) {
-      toast.error('Enter or scan a QR payload first.');
+      toast.error('Scan or paste a QR code first.');
       return;
     }
     try {
@@ -276,9 +289,9 @@ export function ScannerPage() {
       if (res.matchStatus === 'MATCHED') {
         toast.success(`Verified container ${res.containerNo} (${res.scannedSscc})`);
       } else if (res.matchStatus === 'INVALID_SIGNATURE') {
-        toast.error('INVALID SIGNATURE: Cryptographic Ed25519 verification failed!');
+        toast.error('Invalid signature: this QR code could not be verified.');
       } else {
-        toast.error('MISMATCH: QR payload does not match this batch or container.');
+        toast.error('Mismatch: this QR code does not match this batch or container.');
       }
     } catch (err) {
       toast.error(err instanceof ApiError ? err.detail : 'Verification request failed.');
@@ -288,8 +301,8 @@ export function ScannerPage() {
   if (detailQuery.isLoading) {
     return (
       <div className="space-y-4 p-4 sm:p-6">
-        <div className="h-9 w-56 animate-pulse rounded-lg bg-surface-subtle" />
-        <div className="h-64 animate-pulse rounded-xl bg-surface-subtle" />
+        <Skeleton className="h-9 w-56 rounded-lg" />
+        <Skeleton className="h-64 w-full rounded-xl" />
       </div>
     );
   }
@@ -297,9 +310,13 @@ export function ScannerPage() {
   if (detailQuery.isError || !batch) {
     return (
       <div className="p-4 sm:p-6">
-        <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive-soft p-4 text-sm text-destructive">
-          Unable to load batch for QR Verification.
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertTitle>Couldn&apos;t load batch for scanning</AlertTitle>
+          <AlertDescription>
+            Return to the batch list and select a valid batch.
+          </AlertDescription>
+        </Alert>
       </div>
     );
   }
@@ -310,22 +327,23 @@ export function ScannerPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Link
-              to="/batches"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
-            >
-              <ArrowLeft className="size-4" />
-              Batches
-            </Link>
+            <Button asChild variant="ghost" size="sm" className="-ml-2">
+              <Link to="/batches">
+                <ArrowLeft className="size-4" />
+                Batches
+              </Link>
+            </Button>
             <Badge variant={batch.status === 4 ? 'cyan' : 'success'}>
               {verifiedCount} / {activeContainers.length} Verified
             </Badge>
           </div>
           <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-            QR Verification Scanner — <span className="font-mono text-primary">{batch.batchNo}</span>
+            QR Verification Scanner — <span className="font-mono-tabular text-primary">{batch.batchNo}</span>
           </h1>
           <p className="text-sm text-muted-foreground">
-            Verify Ed25519 signed container labels via live camera, uploaded label photo, or manual payload. Once all active containers match, the batch automatically transitions to <strong>VERIFIED</strong>.
+            Scan printed drum labels with your camera, upload a photo, or paste the QR text. Once
+            every active container is verified, the batch automatically moves to{' '}
+            <strong>Verified</strong>.
           </p>
         </div>
 
@@ -343,24 +361,24 @@ export function ScannerPage() {
           role="status"
           className={
             lastResult.matchStatus === 'MATCHED'
-              ? 'flex items-start gap-3 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-950'
+              ? 'flex items-start gap-3 rounded-xl border border-success/40 bg-success-soft/60 p-4 text-foreground'
               : 'flex items-start gap-3 rounded-xl border border-destructive/40 bg-destructive-soft p-4 text-destructive'
           }
         >
           {lastResult.matchStatus === 'MATCHED' ? (
-            <ShieldCheck className="mt-0.5 size-6 shrink-0 text-emerald-600" />
+            <ShieldCheck className="mt-0.5 size-6 shrink-0 text-success" />
           ) : (
             <ShieldAlert className="mt-0.5 size-6 shrink-0 text-destructive" />
           )}
           <div className="min-w-0 space-y-1">
             <p className="font-bold">
               {lastResult.matchStatus === 'MATCHED'
-                ? `AUTHENTIC & MATCHED — ${lastResult.containerNo} (${lastResult.scannedSscc})`
-                : `${lastResult.matchStatus} — Cryptographic Verification Failed`}
+                ? `Authentic & Matched — ${lastResult.containerNo} (${lastResult.scannedSscc})`
+                : `${lastResult.matchStatus} — Verification Failed`}
             </p>
-            <p className="font-mono text-xs">
+            <p className="font-mono-tabular text-xs text-muted-foreground">
               Signature Valid: {String(lastResult.signatureValid)} • UPIC: {lastResult.scannedUpic} • Batch: {lastResult.scannedBatchNo}
-              {lastResult.proofSha256 ? ` • Proof SHA-256: ${lastResult.proofSha256.slice(0, 16)}…` : ''}
+              {lastResult.proofSha256 ? ` • Proof: ${lastResult.proofSha256.slice(0, 16)}…` : ''}
             </p>
           </div>
         </div>
@@ -372,10 +390,11 @@ export function ScannerPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <Camera className="size-4 text-primary" />
-              Live Camera &amp; Label Photo Verification
+              Camera &amp; Label Photo Scanner
             </CardTitle>
             <CardDescription>
-              Native BarcodeDetector with automatic html5-qrcode fallback for Safari/iPhone Duo/Firefox + WebP proof capture (&lt; 150 KB).
+              Point your camera at a printed drum label or upload a photo to verify and save visual
+              proof.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -401,7 +420,10 @@ export function ScannerPage() {
             </div>
 
             {cameraError && (
-              <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">{cameraError}</p>
+              <Alert className="border-warning/40 bg-warning-soft text-foreground">
+                <AlertTriangle className="size-4 text-warning" />
+                <AlertDescription className="text-xs">{cameraError}</AlertDescription>
+              </Alert>
             )}
 
             <input
@@ -443,18 +465,19 @@ export function ScannerPage() {
                 onClick={() => fileInputRef.current?.click()}
               >
                 <ImageUp className="size-4" />
-                {decodingPhoto ? 'Decoding…' : 'Upload Label Photo'}
+                {decodingPhoto ? 'Reading Photo…' : 'Upload Label Photo'}
               </Button>
             </div>
           </CardContent>
         </Card>
 
-        {/* Manual / Desktop Payload Verification Panel */}
+        {/* Manual Payload Verification Panel */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Manual / Signed Payload Verification</CardTitle>
+            <CardTitle className="text-base">Manual QR Verification</CardTitle>
             <CardDescription>
-              Paste any signed v2 QR string (or click a container below to pre-fill and test single-byte tamper detection).
+              Paste a scanned QR string from a handheld barcode scanner or choose a container below
+              to test.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -462,8 +485,8 @@ export function ScannerPage() {
               rows={5}
               value={manualPayload}
               onChange={(e) => setManualPayload(e.target.value)}
-              placeholder="UPIC|API|BRAND|MFG|ADD|BATCH|SIZE|MFG_DATE|EXP_DATE|SSCC|LICENCE|STORAGE|GROSS|NET|VER=2|SIG=..."
-              className="font-mono text-xs"
+              placeholder="Paste full signed QR code string here…"
+              className="font-mono-tabular text-xs"
             />
             <Button
               className="min-h-11 w-full"
@@ -471,12 +494,14 @@ export function ScannerPage() {
               onClick={() => void submitVerification(manualPayload, captureCompressedWebp())}
             >
               <CheckCircle2 className="size-4" />
-              Verify Signed QR Payload
+              Verify QR Code
             </Button>
 
             {qrPayloads.length > 0 && (
               <div className="space-y-1.5 pt-1">
-                <p className="text-xs font-medium text-muted-foreground">Quick-load container payload (for testing):</p>
+                <p className="text-xs font-medium text-muted-foreground">
+                  Quick-fill container QR:
+                </p>
                 <div className="flex flex-wrap gap-1.5">
                   {qrPayloads.slice(0, 6).map((item) => (
                     <Button
@@ -484,7 +509,7 @@ export function ScannerPage() {
                       type="button"
                       size="sm"
                       variant="outline"
-                      className="min-h-9 font-mono text-xs"
+                      className="min-h-9 font-mono-tabular text-xs"
                       onClick={() => setManualPayload(item.qrPayload)}
                     >
                       {item.containerNo}
@@ -504,7 +529,17 @@ export function ScannerPage() {
         </CardHeader>
         <CardContent>
           {verifications.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No QR scans recorded for this batch yet.</p>
+            <Empty className="py-8">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <QrCode className="size-5" aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>No scans recorded yet</EmptyTitle>
+                <EmptyDescription>
+                  Scan or paste a container QR code above to log the first verification.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -512,7 +547,7 @@ export function ScannerPage() {
                   <tr>
                     <th className="py-2 pr-3">Container</th>
                     <th className="py-2 pr-3">Scanned SSCC</th>
-                    <th className="py-2 pr-3">Verdict</th>
+                    <th className="py-2 pr-3">Result</th>
                     <th className="py-2 pr-3">Verified By</th>
                     <th className="py-2">Timestamp</th>
                   </tr>
@@ -521,14 +556,16 @@ export function ScannerPage() {
                   {verifications.map((v) => (
                     <tr key={v.id}>
                       <td className="py-2.5 pr-3 font-medium">{v.containerNo}</td>
-                      <td className="py-2.5 pr-3 font-mono text-xs">{v.scannedSscc}</td>
+                      <td className="py-2.5 pr-3 font-mono-tabular text-xs">{v.scannedSscc}</td>
                       <td className="py-2.5 pr-3">
                         <Badge variant={v.matchStatus === 'MATCHED' ? 'success' : 'destructive'}>
                           {v.matchStatus}
                         </Badge>
                       </td>
                       <td className="py-2.5 pr-3">{v.verifiedByName}</td>
-                      <td className="py-2.5 font-mono text-xs text-muted-foreground">{formatDateTime(v.verifiedAt)}</td>
+                      <td className="py-2.5 font-mono-tabular text-xs text-muted-foreground">
+                        {formatDateTime(v.verifiedAt)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

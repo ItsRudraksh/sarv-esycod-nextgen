@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import {
+  AlertCircle,
   ChevronRight,
   FileSignature,
   Globe,
@@ -10,15 +11,17 @@ import {
 } from 'lucide-react';
 import type { AuditDiffEntry, AuditEventDetail } from '../../lib/types';
 import { formatDateTime } from '../../lib/utils';
-import { Badge } from '../../components/ui/badge';
-import { Separator } from '../../components/ui/separator';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from '../../components/ui/sheet';
+} from '@/components/ui/sheet';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useAuditEventDetail } from './auditQueries';
 
 export interface AuditDiffDrawerProps {
@@ -27,7 +30,7 @@ export interface AuditDiffDrawerProps {
 }
 
 function formatDiffValue(value: unknown): string {
-  if (value === null || value === undefined) return 'null';
+  if (value === null || value === undefined) return '—';
   if (typeof value === 'string') return value;
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
   try {
@@ -129,34 +132,35 @@ export function AuditDiffDrawer({ eventId, onOpenChange }: AuditDiffDrawerProps)
             )}
             <Badge variant="success" className="gap-1">
               <Lock className="size-3" aria-hidden="true" />
-              Immutable
+              Permanent Record
             </Badge>
           </div>
           <SheetTitle className="mt-1 text-base font-extrabold tracking-tight">
             {detail
               ? `${detail.entityType} · ${detail.entityId}`
-              : 'Audit Event Inspection'}
+              : 'Audit Event Details'}
           </SheetTitle>
           <SheetDescription>
-            21 CFR Part 11 append-only state transition diff &amp; electronic signature ledger.
+            Field-level change history and linked 21 CFR Part 11 electronic signatures.
           </SheetDescription>
         </SheetHeader>
 
         <div className="space-y-5 p-5">
           {detailQuery.isLoading && (
             <div className="space-y-3">
-              <div className="h-24 animate-pulse rounded-xl bg-surface-subtle" />
-              <div className="h-44 animate-pulse rounded-xl bg-surface-subtle" />
+              <Skeleton className="h-24 w-full rounded-xl" />
+              <Skeleton className="h-44 w-full rounded-xl" />
             </div>
           )}
 
           {detailQuery.isError && (
-            <div
-              role="alert"
-              className="rounded-xl border border-destructive/30 bg-destructive-soft px-4 py-3 text-sm text-destructive"
-            >
-              Unable to load audit event details. Verify permissions and try again.
-            </div>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" />
+              <AlertTitle>Couldn&apos;t load event details</AlertTitle>
+              <AlertDescription>
+                Check your permissions and try selecting this event again.
+              </AlertDescription>
+            </Alert>
           )}
 
           {detail && (
@@ -167,7 +171,7 @@ export function AuditDiffDrawer({ eventId, onOpenChange }: AuditDiffDrawerProps)
                   <div className="min-w-0">
                     <dt className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                       <User className="size-3" aria-hidden="true" />
-                      Actor
+                      User
                     </dt>
                     <dd className="mt-0.5 truncate font-bold text-foreground">
                       {detail.actorName}
@@ -179,7 +183,7 @@ export function AuditDiffDrawer({ eventId, onOpenChange }: AuditDiffDrawerProps)
 
                   <div className="min-w-0">
                     <dt className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                      Occurred At
+                      Timestamp
                     </dt>
                     <dd className="mt-0.5 font-mono-tabular font-semibold text-foreground">
                       {formatDateTime(detail.occurredAt)}
@@ -189,7 +193,7 @@ export function AuditDiffDrawer({ eventId, onOpenChange }: AuditDiffDrawerProps)
                   <div className="min-w-0">
                     <dt className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                       <Globe className="size-3" aria-hidden="true" />
-                      Client IP
+                      IP Address
                     </dt>
                     <dd className="mt-0.5 font-mono-tabular font-medium text-foreground">
                       {detail.ipAddress ?? '—'}
@@ -199,7 +203,7 @@ export function AuditDiffDrawer({ eventId, onOpenChange }: AuditDiffDrawerProps)
                   <div className="min-w-0">
                     <dt className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                       <Hash className="size-3" aria-hidden="true" />
-                      Request ID
+                      Trace ID
                     </dt>
                     <dd className="mt-0.5 break-all font-mono-tabular text-[11px] text-primary">
                       {detail.requestId ?? '—'}
@@ -208,12 +212,10 @@ export function AuditDiffDrawer({ eventId, onOpenChange }: AuditDiffDrawerProps)
                 </dl>
               </section>
 
-              {/* Field-Level JSONB Diff */}
-              <section aria-label="Field-level JSONB diff" className="space-y-2.5">
+              {/* Field-Level Changes */}
+              <section aria-label="Field-level changes" className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-bold text-foreground">
-                    Field-Level State Diff
-                  </h3>
+                  <h3 className="text-sm font-bold text-foreground">Field Changes</h3>
                   <span className="font-mono-tabular text-xs text-muted-foreground">
                     {changedCount} changed / {diffs.length} field(s)
                   </span>
@@ -221,7 +223,7 @@ export function AuditDiffDrawer({ eventId, onOpenChange }: AuditDiffDrawerProps)
 
                 {diffs.length === 0 ? (
                   <div className="rounded-xl border border-border bg-surface p-4 text-center text-xs text-muted-foreground">
-                    No JSONB before/after payload fields recorded for this event.
+                    No before/after field values were recorded for this event.
                   </div>
                 ) : (
                   <div className="overflow-hidden rounded-xl border border-border">
@@ -239,7 +241,7 @@ export function AuditDiffDrawer({ eventId, onOpenChange }: AuditDiffDrawerProps)
                             entry.changeType,
                           )}`}
                         >
-                          <div className="font-mono-tabular font-bold text-foreground sm:col-span-3 break-all">
+                          <div className="break-all font-mono-tabular font-bold text-foreground sm:col-span-3">
                             {entry.field}
                           </div>
                           <div className="sm:col-span-2">
@@ -254,7 +256,7 @@ export function AuditDiffDrawer({ eventId, onOpenChange }: AuditDiffDrawerProps)
                             <span className="text-[10px] font-semibold uppercase text-muted-foreground sm:hidden">
                               Before:{' '}
                             </span>
-                            <span className="font-mono-tabular break-all text-[11px] text-muted-foreground">
+                            <span className="break-all font-mono-tabular text-[11px] text-muted-foreground">
                               {formatDiffValue(entry.beforeValue)}
                             </span>
                           </div>
@@ -262,7 +264,7 @@ export function AuditDiffDrawer({ eventId, onOpenChange }: AuditDiffDrawerProps)
                             <span className="text-[10px] font-semibold uppercase text-muted-foreground sm:hidden">
                               After:{' '}
                             </span>
-                            <span className="font-mono-tabular break-all text-[11px] font-semibold text-foreground">
+                            <span className="break-all font-mono-tabular text-[11px] font-semibold text-foreground">
                               {formatDiffValue(entry.afterValue)}
                             </span>
                           </div>
@@ -273,12 +275,12 @@ export function AuditDiffDrawer({ eventId, onOpenChange }: AuditDiffDrawerProps)
                 )}
               </section>
 
-              {/* Raw Collapsible Before/After JSON */}
-              <section aria-label="Raw JSONB payloads" className="space-y-2">
+              {/* Collapsible Raw Snapshots */}
+              <section aria-label="Raw record snapshots" className="space-y-2">
                 <details className="group rounded-xl border border-border bg-surface/60">
                   <summary className="flex cursor-pointer list-none items-center gap-2 px-3.5 py-2.5 text-xs font-bold text-foreground">
                     <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" />
-                    Raw Before State JSON
+                    Before Snapshot (Raw)
                   </summary>
                   <pre className="max-h-56 overflow-auto border-t border-border bg-background p-3 font-mono-tabular text-[11px] text-foreground">
                     {detail.beforeState
@@ -290,7 +292,7 @@ export function AuditDiffDrawer({ eventId, onOpenChange }: AuditDiffDrawerProps)
                 <details className="group rounded-xl border border-border bg-surface/60">
                   <summary className="flex cursor-pointer list-none items-center gap-2 px-3.5 py-2.5 text-xs font-bold text-foreground">
                     <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" />
-                    Raw After State JSON
+                    After Snapshot (Raw)
                   </summary>
                   <pre className="max-h-56 overflow-auto border-t border-border bg-background p-3 font-mono-tabular text-[11px] text-foreground">
                     {detail.afterState
@@ -307,13 +309,13 @@ export function AuditDiffDrawer({ eventId, onOpenChange }: AuditDiffDrawerProps)
                 <div className="flex items-center gap-2">
                   <FileSignature className="size-4 text-primary" aria-hidden="true" />
                   <h3 className="text-sm font-bold text-foreground">
-                    Linked 21 CFR Part 11 Signatures ({detail.linkedSignatures?.length ?? 0})
+                    Linked Signatures ({detail.linkedSignatures?.length ?? 0})
                   </h3>
                 </div>
 
                 {!detail.linkedSignatures || detail.linkedSignatures.length === 0 ? (
                   <p className="rounded-xl border border-border bg-surface px-3.5 py-3 text-xs text-muted-foreground">
-                    No electronic signature records linked directly to this entity.
+                    No electronic signatures are linked directly to this record.
                   </p>
                 ) : (
                   <div className="space-y-2.5">

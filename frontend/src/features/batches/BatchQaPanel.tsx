@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import {
+  AlertCircle,
   AlertTriangle,
   Check,
   CheckCircle2,
@@ -28,12 +29,32 @@ import {
 } from '../../lib/types';
 import { cn, formatDate, formatDateTime } from '../../lib/utils';
 import { useCurrentUser } from '../auth/authQueries';
-import { Badge } from '../../components/ui/badge';
-import { Button } from '../../components/ui/button';
-import { Checkbox } from '../../components/ui/checkbox';
-import { Input } from '../../components/ui/input';
-import { Select } from '../../components/ui/select';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/tabs';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import {
   useApproveBatch,
   useBatchChecklists,
@@ -70,7 +91,8 @@ const STEPPER_STAGES: Array<{ code: BatchStatusCode; label: string }> = [
   { code: 4, label: 'Verified' },
 ];
 
-const DEFAULT_TOLERANCE_RATIO = 0.005; // 0.5% live tolerance indicator
+const NONE_VALUE = '__none__';
+const DEFAULT_TOLERANCE_RATIO = 0.005;
 
 function formatWeight(value: number | null | undefined, precision: number): string {
   if (value === null || value === undefined || Number.isNaN(value)) return '—';
@@ -228,9 +250,9 @@ export function BatchQaPanel({ batchId, onClose, inSheet = false }: BatchQaPanel
   if (detailQuery.isLoading) {
     return (
       <div className="space-y-4 p-4">
-        <div className="h-8 w-48 animate-pulse rounded-lg bg-surface-subtle" />
-        <div className="h-16 animate-pulse rounded-xl bg-surface-subtle" />
-        <div className="h-44 animate-pulse rounded-xl bg-surface-subtle" />
+        <Skeleton className="h-8 w-48 rounded-lg" />
+        <Skeleton className="h-16 w-full rounded-xl" />
+        <Skeleton className="h-44 w-full rounded-xl" />
       </div>
     );
   }
@@ -238,12 +260,13 @@ export function BatchQaPanel({ batchId, onClose, inSheet = false }: BatchQaPanel
   if (detailQuery.isError || !batch) {
     return (
       <div className="p-4">
-        <div
-          role="alert"
-          className="rounded-xl border border-destructive/30 bg-destructive-soft px-4 py-3 text-sm text-destructive"
-        >
-          Unable to load batch details. Select another batch or refresh.
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertTitle>Couldn&apos;t load batch details</AlertTitle>
+          <AlertDescription>
+            Select another batch or refresh the page to try again.
+          </AlertDescription>
+        </Alert>
       </div>
     );
   }
@@ -256,7 +279,7 @@ export function BatchQaPanel({ batchId, onClose, inSheet = false }: BatchQaPanel
   const precision = batch.uomPrecision ?? 3;
 
   return (
-    <div className="flex h-full min-w-0 flex-col bg-background">
+    <div className="flex h-full min-w-0 flex-col bg-card">
       {/* Header */}
       <div className="border-b border-border px-4 py-3.5">
         <div className="flex items-start justify-between gap-2">
@@ -278,28 +301,38 @@ export function BatchQaPanel({ batchId, onClose, inSheet = false }: BatchQaPanel
 
           <div className="flex shrink-0 items-center gap-1.5">
             {!isLocked && (
-              <Button asChild variant="outline" size="sm">
-                <Link to="/batches/$batchId/edit" params={{ batchId: String(batch.id) }}>
-                  <Pencil className="size-3.5" />
-                  Edit
-                </Link>
-              </Button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button asChild variant="outline" size="sm">
+                    <Link to="/batches/$batchId/edit" params={{ batchId: String(batch.id) }}>
+                      <Pencil className="size-3.5" />
+                      Edit
+                    </Link>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Edit batch metadata and containers</TooltipContent>
+              </Tooltip>
             )}
             {onClose && !inSheet && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={onClose}
-                aria-label="Close QA inspection panel"
-              >
-                <X className="size-4" />
-              </Button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={onClose}
+                    aria-label="Close QA inspection panel"
+                  >
+                    <X className="size-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Close panel</TooltipContent>
+              </Tooltip>
             )}
           </div>
         </div>
 
-        {/* 5-State Lifecycle Stepper */}
+        {/* Lifecycle Stepper */}
         <div className="mt-3.5">
           {isScrapped ? (
             <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive-soft px-3 py-2 text-xs text-destructive">
@@ -312,10 +345,7 @@ export function BatchQaPanel({ batchId, onClose, inSheet = false }: BatchQaPanel
               </div>
             </div>
           ) : (
-            <ol
-              aria-label="Batch workflow status"
-              className="grid grid-cols-4 gap-1.5"
-            >
+            <ol aria-label="Batch workflow status" className="grid grid-cols-4 gap-1.5">
               {STEPPER_STAGES.map((stage) => {
                 const completed = batch.status > stage.code;
                 const current = batch.status === stage.code;
@@ -407,7 +437,7 @@ export function BatchQaPanel({ batchId, onClose, inSheet = false }: BatchQaPanel
       {/* Scrollable Tabbed Body */}
       <div className="flex-1 overflow-y-auto px-4 py-3.5">
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList>
+          <TabsList className="w-full justify-start">
             <TabsTrigger value="containers">
               <PackageCheck className="size-3.5" aria-hidden="true" />
               Containers ({batch.containers.length})
@@ -423,7 +453,7 @@ export function BatchQaPanel({ batchId, onClose, inSheet = false }: BatchQaPanel
           </TabsList>
 
           {/* TAB 1: CONTAINERS & GWQ */}
-          <TabsContent value="containers" className="space-y-3">
+          <TabsContent value="containers" className="mt-3 space-y-3">
             {isLocked && (
               <div className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs text-muted-foreground">
                 <Lock className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
@@ -432,9 +462,17 @@ export function BatchQaPanel({ batchId, onClose, inSheet = false }: BatchQaPanel
             )}
 
             {batch.containers.length === 0 ? (
-              <p className="py-6 text-center text-xs text-muted-foreground">
-                No containers recorded for this batch.
-              </p>
+              <Empty className="py-8">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <PackageCheck className="size-5" aria-hidden="true" />
+                  </EmptyMedia>
+                  <EmptyTitle>No containers yet</EmptyTitle>
+                  <EmptyDescription>
+                    Edit this batch to add drum or container weights.
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
             ) : (
               <div className="space-y-2.5">
                 {batch.containers.map((container) => {
@@ -465,7 +503,7 @@ export function BatchQaPanel({ batchId, onClose, inSheet = false }: BatchQaPanel
                   return (
                     <div
                       key={container.id}
-                      className="rounded-xl border border-border bg-surface/60 p-3 space-y-2.5"
+                      className="space-y-2.5 rounded-xl border border-border bg-surface/60 p-3"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="min-w-0">
@@ -583,10 +621,10 @@ export function BatchQaPanel({ batchId, onClose, inSheet = false }: BatchQaPanel
                         <Checkbox
                           checked={draft.isApproved}
                           disabled={!isQaEditable}
-                          onChange={(e) =>
+                          onCheckedChange={(checked) =>
                             setQaDrafts((prev) => ({
                               ...prev,
-                              [container.id]: { ...draft, isApproved: e.target.checked },
+                              [container.id]: { ...draft, isApproved: checked === true },
                             }))
                           }
                         />
@@ -614,21 +652,25 @@ export function BatchQaPanel({ batchId, onClose, inSheet = false }: BatchQaPanel
           </TabsContent>
 
           {/* TAB 2: QA CHECKLIST EVALUATOR */}
-          <TabsContent value="checklist" className="space-y-3">
+          <TabsContent value="checklist" className="mt-3 space-y-3">
             {checklistsQuery.isLoading ? (
               <div className="space-y-2.5">
                 {[1, 2, 3].map((n) => (
-                  <div key={n} className="h-24 animate-pulse rounded-xl bg-surface-subtle" />
+                  <Skeleton key={n} className="h-24 w-full rounded-xl" />
                 ))}
               </div>
             ) : checklistItems.length === 0 ? (
-              <div className="rounded-xl border border-border bg-surface p-5 text-center">
-                <ClipboardCheck className="mx-auto size-6 text-muted-foreground" />
-                <p className="mt-2 text-xs font-bold text-foreground">No active QA checklists</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Configure templates under QA Checklists to evaluate batches.
-                </p>
-              </div>
+              <Empty className="py-8">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <ClipboardCheck className="size-5" aria-hidden="true" />
+                  </EmptyMedia>
+                  <EmptyTitle>No active QA checklists</EmptyTitle>
+                  <EmptyDescription>
+                    Add templates under QA Checklists to evaluate batches here.
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
             ) : (
               <div className="space-y-3">
                 {checklistItems.map((item) => {
@@ -684,22 +726,29 @@ export function BatchQaPanel({ batchId, onClose, inSheet = false }: BatchQaPanel
 
                       {item.inputType === 'DROPDOWN' && (
                         <Select
-                          aria-label={item.name}
                           disabled={!isChecklistEditable}
-                          value={typeof draft.value === 'string' ? draft.value : ''}
-                          onChange={(e) =>
+                          value={typeof draft.value === 'string' && draft.value ? draft.value : NONE_VALUE}
+                          onValueChange={(val) =>
                             setChecklistDrafts((prev) => ({
                               ...prev,
-                              [item.checklistId]: { ...draft, value: e.target.value },
+                              [item.checklistId]: {
+                                ...draft,
+                                value: val === NONE_VALUE ? '' : val,
+                              },
                             }))
                           }
                         >
-                          <option value="">Select option…</option>
-                          {(item.options ?? []).map((opt) => (
-                            <option key={opt} value={opt}>
-                              {opt}
-                            </option>
-                          ))}
+                          <SelectTrigger className="w-full" aria-label={item.name}>
+                            <SelectValue placeholder="Select option…" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value={NONE_VALUE}>Select option…</SelectItem>
+                            {(item.options ?? []).map((opt) => (
+                              <SelectItem key={opt} value={opt}>
+                                {opt}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
                         </Select>
                       )}
 
@@ -716,10 +765,11 @@ export function BatchQaPanel({ batchId, onClose, inSheet = false }: BatchQaPanel
                                 <Checkbox
                                   checked={checked}
                                   disabled={!isChecklistEditable}
-                                  onChange={(e) => {
-                                    const nextList = e.target.checked
-                                      ? [...selectedList, opt]
-                                      : selectedList.filter((v) => v !== opt);
+                                  onCheckedChange={(isChecked) => {
+                                    const nextList =
+                                      isChecked === true
+                                        ? [...selectedList, opt]
+                                        : selectedList.filter((v) => v !== opt);
                                     setChecklistDrafts((prev) => ({
                                       ...prev,
                                       [item.checklistId]: { ...draft, value: nextList },
@@ -736,7 +786,7 @@ export function BatchQaPanel({ batchId, onClose, inSheet = false }: BatchQaPanel
                       <Input
                         type="text"
                         className="min-h-9 text-xs"
-                        placeholder="Optional QA observation / remarks…"
+                        placeholder="Optional QA notes…"
                         disabled={!isChecklistEditable}
                         value={draft.remarks}
                         onChange={(e) =>
@@ -768,15 +818,19 @@ export function BatchQaPanel({ batchId, onClose, inSheet = false }: BatchQaPanel
           </TabsContent>
 
           {/* TAB 3: IMMUTABLE 21 CFR PART 11 SIGNATURES */}
-          <TabsContent value="signatures" className="space-y-2.5">
+          <TabsContent value="signatures" className="mt-3 space-y-2.5">
             {batch.signatures.length === 0 ? (
-              <div className="rounded-xl border border-border bg-surface p-5 text-center">
-                <FileSignature className="mx-auto size-6 text-muted-foreground" />
-                <p className="mt-2 text-xs font-bold text-foreground">No signatures yet</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Electronic signatures are recorded upon QA submission, approval, or scrap.
-                </p>
-              </div>
+              <Empty className="py-8">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <FileSignature className="size-5" aria-hidden="true" />
+                  </EmptyMedia>
+                  <EmptyTitle>No signatures yet</EmptyTitle>
+                  <EmptyDescription>
+                    Electronic signatures appear here after QA submission, approval, or scrap.
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
             ) : (
               batch.signatures.map((sig) => (
                 <div
@@ -826,7 +880,7 @@ export function BatchQaPanel({ batchId, onClose, inSheet = false }: BatchQaPanel
         </Tabs>
       </div>
 
-      {/* RBAC-Gated Workflow Footer */}
+      {/* Workflow Footer */}
       {!isScrapped && batch.status !== 4 && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-surface px-4 py-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -855,7 +909,7 @@ export function BatchQaPanel({ batchId, onClose, inSheet = false }: BatchQaPanel
             {batch.status === 3 && (
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-success">
                 <CheckCircle2 className="size-4" aria-hidden="true" />
-                QA Approved — Ready for QR / Print
+                QA Approved — Ready to Print Labels
               </span>
             )}
           </div>

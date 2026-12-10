@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from '@tanstack/react-router';
 import {
+  AlertCircle,
+  AlertTriangle,
   ArrowLeft,
   Check,
   Copy,
@@ -23,9 +25,24 @@ import { formatDate, formatDateTime } from '../../lib/utils';
 import { useCurrentUser } from '../auth/authQueries';
 import { useBatchDetail } from '../batches/batchQueries';
 import { ESignatureModal } from '../batches/ESignatureModal';
-import { Badge } from '../../components/ui/badge';
-import { Button } from '../../components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { usePrintDocument, usePrintEvents, useQrPayloads } from './printQueries';
 
 export function PrintCenterPage() {
@@ -110,18 +127,18 @@ export function PrintCenterPage() {
     try {
       await navigator.clipboard.writeText(text);
       setCopiedId(containerId);
-      toast.success('Signed Ed25519 QR payload copied');
+      toast.success('Signed QR code string copied');
       setTimeout(() => setCopiedId(null), 1800);
     } catch {
-      toast.error('Clipboard write unavailable in this browser context');
+      toast.error('Clipboard access is unavailable in this browser');
     }
   }
 
   if (detailQuery.isLoading) {
     return (
       <div className="space-y-4 p-4 sm:p-6">
-        <div className="h-9 w-56 animate-pulse rounded-lg bg-surface-subtle" />
-        <div className="h-64 animate-pulse rounded-xl bg-surface-subtle" />
+        <Skeleton className="h-9 w-56 rounded-lg" />
+        <Skeleton className="h-64 w-full rounded-xl" />
       </div>
     );
   }
@@ -129,9 +146,13 @@ export function PrintCenterPage() {
   if (detailQuery.isError || !batch) {
     return (
       <div className="p-4 sm:p-6">
-        <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive-soft p-4 text-sm text-destructive">
-          Unable to load batch for Print Center.
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertTitle>Couldn&apos;t load batch for printing</AlertTitle>
+          <AlertDescription>
+            Return to the batch list and select a valid batch.
+          </AlertDescription>
+        </Alert>
       </div>
     );
   }
@@ -146,20 +167,19 @@ export function PrintCenterPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Link
-              to="/batches"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
-            >
-              <ArrowLeft className="size-4" />
-              Batches
-            </Link>
+            <Button asChild variant="ghost" size="sm" className="-ml-2">
+              <Link to="/batches">
+                <ArrowLeft className="size-4" />
+                Batches
+              </Link>
+            </Button>
             <Badge variant={statusMeta.badgeVariant}>{statusMeta.label}</Badge>
           </div>
           <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-            Controlled Print Center — <span className="font-mono text-primary">{batch.batchNo}</span>
+            Print Center — <span className="font-mono-tabular text-primary">{batch.batchNo}</span>
           </h1>
           <p className="text-sm text-muted-foreground">
-            {batch.productName} ({batch.productCode}) • Ed25519 Signed QR Labels (Format No: F/QA/058/02-02)
+            {batch.productName} ({batch.productCode}) • Signed QR Labels (Format F/QA/058/02-02)
           </p>
         </div>
 
@@ -181,27 +201,30 @@ export function PrintCenterPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <Printer className="size-4 text-primary" />
-              Audited Print Actions
+              Controlled Print Actions
             </CardTitle>
             <CardDescription>
-              First print logs as CONTROLLED COPY. Every subsequent print requires a 21 CFR Part 11 electronic signature &amp; reason.
+              The first print is stamped as a Controlled Copy. Any reprint requires your password
+              and a recorded reason.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {batch.status === 2 && (
-              <div className="rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
-                Batch is in <strong>For QA Review</strong>. Only <strong>SPECIMEN</strong> copies are allowed until QA approves.
-              </div>
+              <Alert className="border-warning/40 bg-warning-soft text-foreground">
+                <AlertTriangle className="size-4 text-warning" />
+                <AlertDescription className="text-xs">
+                  This batch is awaiting QA review. Only <strong>SPECIMEN</strong> copies can be
+                  printed until QA approves.
+                </AlertDescription>
+              </Alert>
             )}
 
             {canControlledPrint && (
-              <label className="flex min-h-11 cursor-pointer items-center justify-between rounded-lg border border-border bg-surface-subtle/60 px-3.5 py-2 text-sm">
+              <label className="flex min-h-11 cursor-pointer items-center justify-between rounded-lg border border-border bg-surface px-3.5 py-2 text-sm">
                 <span className="font-medium text-foreground">Print as SPECIMEN Copy</span>
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={specimenMode}
-                  onChange={(e) => setSpecimenMode(e.target.checked)}
-                  className="size-4 accent-primary"
+                  onCheckedChange={(checked) => setSpecimenMode(checked === true)}
                 />
               </label>
             )}
@@ -216,7 +239,7 @@ export function PrintCenterPage() {
                   <FileDown className="size-4 shrink-0" />
                   {!effectiveSpecimen && priorCountByType.LABEL_PDF >= 1
                     ? `Reprint Label PDF (Copy #${priorCountByType.LABEL_PDF + 1})`
-                    : 'Generate Label PDF (F/QA/058/02-02)'}
+                    : 'Download Label PDF (F/QA/058/02-02)'}
                 </span>
                 <Badge variant="outline" className="shrink-0 bg-background/90 text-foreground">
                   {priorCountByType.LABEL_PDF} prior
@@ -232,8 +255,8 @@ export function PrintCenterPage() {
                 <span className="inline-flex min-w-0 items-center gap-2">
                   <QrCode className="size-4 shrink-0" />
                   {!effectiveSpecimen && priorCountByType.LABEL_ZPL >= 1
-                    ? `Reprint Zebra ZPL (Copy #${priorCountByType.LABEL_ZPL + 1})`
-                    : 'Download Zebra ZPL (.zpl)'}
+                    ? `Reprint Thermal ZPL (Copy #${priorCountByType.LABEL_ZPL + 1})`
+                    : 'Download Zebra Thermal File (.zpl)'}
                 </span>
                 <Badge variant="secondary" className="shrink-0">{priorCountByType.LABEL_ZPL} prior</Badge>
               </Button>
@@ -248,7 +271,7 @@ export function PrintCenterPage() {
                   <FileText className="size-4 shrink-0" />
                   {!effectiveSpecimen && priorCountByType.PACKING_SLIP >= 1
                     ? `Reprint Packing Slip PDF (Copy #${priorCountByType.PACKING_SLIP + 1})`
-                    : 'Generate Packing Slip PDF'}
+                    : 'Download Packing Slip PDF'}
                 </span>
                 <Badge variant="secondary" className="shrink-0">{priorCountByType.PACKING_SLIP} prior</Badge>
               </Button>
@@ -256,7 +279,7 @@ export function PrintCenterPage() {
 
             {(!canPrintLabel || !canPrintPacking) && (
               <p className="text-xs text-muted-foreground">
-                Note: Your account permissions — Label Print: <strong>{canPrintLabel ? 'Allowed' : 'Restricted'}</strong>, Packing Slip:{' '}
+                Your print permissions — Labels: <strong>{canPrintLabel ? 'Allowed' : 'Restricted'}</strong>, Packing Slip:{' '}
                 <strong>{canPrintPacking ? 'Allowed' : 'Restricted'}</strong>.
               </p>
             )}
@@ -264,7 +287,7 @@ export function PrintCenterPage() {
         </Card>
 
         {/* Live Regulatory Label Preview Card */}
-        <Card className="relative min-w-0 overflow-hidden border-2 border-primary/20 bg-white">
+        <Card className="relative min-w-0 overflow-hidden border-2 border-primary/25 bg-card">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden select-none"
@@ -278,10 +301,14 @@ export function PrintCenterPage() {
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <p className="text-sm font-bold text-foreground">M/s Sarv Biolabs Private Limited</p>
-                <p className="font-mono text-xs text-muted-foreground">Drug Lic: S-MNB/08/07 • Kala Amb, HP</p>
+                <p className="font-mono-tabular text-xs text-muted-foreground">
+                  Drug Lic: S-MNB/08/07 • Kala Amb, HP
+                </p>
               </div>
               <div className="text-right">
-                <p className="font-mono text-xs font-semibold text-primary">Format No: F/QA/058/02-02</p>
+                <p className="font-mono-tabular text-xs font-semibold text-primary">
+                  Format No: F/QA/058/02-02
+                </p>
                 <Badge variant={effectiveSpecimen ? 'warning' : labelCopyCount >= 1 ? 'destructive' : 'cyan'}>
                   {liveWatermark}
                 </Badge>
@@ -296,32 +323,32 @@ export function PrintCenterPage() {
             </div>
             <div>
               <span className="text-muted-foreground">Batch No</span>
-              <p className="font-mono font-semibold text-foreground">{batch.batchNo}</p>
+              <p className="font-mono-tabular font-semibold text-foreground">{batch.batchNo}</p>
             </div>
             <div>
               <span className="text-muted-foreground">Mfg / Exp Date</span>
-              <p className="font-mono text-foreground">
+              <p className="font-mono-tabular text-foreground">
                 {formatDate(batch.mfgDate)} / {formatDate(batch.expiryDate ?? batch.retestDate)}
               </p>
             </div>
             <div>
               <span className="text-muted-foreground">Sample Container / SSCC</span>
-              <p className="font-mono text-foreground">
+              <p className="font-mono-tabular text-foreground">
                 {firstContainer ? `${firstContainer.containerNo} • ${firstContainer.sscc}` : '—'}
               </p>
             </div>
             <div>
               <span className="text-muted-foreground">Weights</span>
-              <p className="font-mono text-foreground">
+              <p className="font-mono-tabular text-foreground">
                 {firstContainer
                   ? `Gross ${firstContainer.grossWeight} | Net ${firstContainer.netWeight} ${firstContainer.uomCode ?? ''}`
                   : '—'}
               </p>
             </div>
             <div>
-              <span className="text-muted-foreground">Cryptographic Standard</span>
-              <p className="inline-flex items-center gap-1 font-mono text-emerald-700">
-                <ShieldCheck className="size-3.5" /> Ed25519 VER=2 Signed
+              <span className="text-muted-foreground">Authenticity Seal</span>
+              <p className="inline-flex items-center gap-1 font-mono-tabular text-success">
+                <ShieldCheck className="size-3.5" /> Digitally Signed QR
               </p>
             </div>
           </CardContent>
@@ -331,54 +358,83 @@ export function PrintCenterPage() {
       {/* Container Signed QR Payloads & Public Certificate Links */}
       <Card className="min-w-0 overflow-hidden">
         <CardHeader>
-          <CardTitle className="text-base">Signed Container QR Payloads (Ed25519 v2)</CardTitle>
+          <CardTitle className="text-base">Container QR Codes &amp; Certificates</CardTitle>
           <CardDescription>
-            Copy a signed payload to test in the QR Scanner, or open the public regulator authenticity certificate.
+            Copy a container&apos;s QR code to verify in the scanner, or open its public authenticity
+            certificate.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           {qrPayloads.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No active containers found for this batch.</p>
+            <Empty className="py-8">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <QrCode className="size-5" aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>No active containers</EmptyTitle>
+                <EmptyDescription>
+                  Add active containers to this batch to generate signed QR codes.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           ) : (
             <div className="space-y-2.5">
               {qrPayloads.map((item) => (
                 <div
                   key={item.containerId}
-                  className="flex flex-col gap-2 rounded-lg border border-border bg-surface-subtle/40 p-3 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-2 rounded-lg border border-border bg-surface/60 p-3 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-foreground">{item.containerNo}</span>
-                      <span className="font-mono text-xs text-primary">{item.sscc}</span>
-                      <Badge variant="outline" className="font-mono text-[11px]">
+                      <span className="font-mono-tabular text-xs text-primary">{item.sscc}</span>
+                      <Badge variant="outline" className="font-mono-tabular text-[11px]">
                         {item.qrKeyId}
                       </Badge>
                     </div>
-                    <p className="truncate font-mono text-[11px] text-muted-foreground" title={item.qrPayload}>
+                    <p
+                      className="truncate font-mono-tabular text-[11px] text-muted-foreground"
+                      title={item.qrPayload}
+                    >
                       {item.qrPayload}
                     </p>
                   </div>
 
                   <div className="flex shrink-0 flex-wrap gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="min-h-10"
-                      onClick={() => void copyPayload(item.containerId, item.qrPayload)}
-                    >
-                      {copiedId === item.containerId ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-                      Copy QR
-                    </Button>
-                    <Button asChild size="sm" variant="secondary" className="min-h-10">
-                      <Link
-                        to="/verify/$sscc"
-                        params={{ sscc: item.sscc }}
-                        search={{ s: item.qrSignatureB64url }}
-                      >
-                        <ExternalLink className="size-3.5" />
-                        Public Cert
-                      </Link>
-                    </Button>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="min-h-10"
+                          onClick={() => void copyPayload(item.containerId, item.qrPayload)}
+                        >
+                          {copiedId === item.containerId ? (
+                            <Check className="size-3.5" />
+                          ) : (
+                            <Copy className="size-3.5" />
+                          )}
+                          Copy QR
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>Copy full signed QR text to clipboard</TooltipContent>
+                    </Tooltip>
+
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button asChild size="sm" variant="secondary" className="min-h-10">
+                          <Link
+                            to="/verify/$sscc"
+                            params={{ sscc: item.sscc }}
+                            search={{ s: item.qrSignatureB64url }}
+                          >
+                            <ExternalLink className="size-3.5" />
+                            Public Cert
+                          </Link>
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>Open the public authenticity certificate page</TooltipContent>
+                    </Tooltip>
                   </div>
                 </div>
               ))}
@@ -387,15 +443,27 @@ export function PrintCenterPage() {
         </CardContent>
       </Card>
 
-      {/* Immutable Print Events Audit Table */}
+      {/* Print History Table */}
       <Card className="min-w-0 overflow-hidden">
         <CardHeader>
-          <CardTitle className="text-base">Immutable Print Audit Log</CardTitle>
-          <CardDescription>Every label PDF, ZPL export, and packing slip print is permanently logged.</CardDescription>
+          <CardTitle className="text-base">Print History</CardTitle>
+          <CardDescription>
+            Every label PDF, thermal file, and packing slip download is permanently logged.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           {events.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No print events recorded for this batch yet.</p>
+            <Empty className="py-8">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Printer className="size-5" aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>No prints recorded yet</EmptyTitle>
+                <EmptyDescription>
+                  Generate a label PDF, ZPL file, or packing slip above to record the first copy.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -412,16 +480,20 @@ export function PrintCenterPage() {
                 <tbody className="divide-y divide-border">
                   {events.map((ev) => (
                     <tr key={ev.id}>
-                      <td className="py-2.5 pr-3 font-mono font-semibold">#{ev.copyNumber}</td>
-                      <td className="py-2.5 pr-3 font-mono text-xs">{ev.printType}</td>
+                      <td className="py-2.5 pr-3 font-mono-tabular font-semibold">#{ev.copyNumber}</td>
+                      <td className="py-2.5 pr-3 font-mono-tabular text-xs">{ev.printType}</td>
                       <td className="py-2.5 pr-3">
                         <Badge variant={ev.isReprint ? 'warning' : 'cyan'}>
                           {ev.isReprint ? 'REPRINT (Signed)' : 'CONTROLLED'}
                         </Badge>
                       </td>
                       <td className="py-2.5 pr-3">{ev.printedByName}</td>
-                      <td className="py-2.5 pr-3 text-xs text-muted-foreground">{ev.reprintReason ?? '—'}</td>
-                      <td className="py-2.5 font-mono text-xs text-muted-foreground">{formatDateTime(ev.printedAt)}</td>
+                      <td className="py-2.5 pr-3 text-xs text-muted-foreground">
+                        {ev.reprintReason ?? '—'}
+                      </td>
+                      <td className="py-2.5 font-mono-tabular text-xs text-muted-foreground">
+                        {formatDateTime(ev.printedAt)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

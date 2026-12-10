@@ -1,16 +1,25 @@
-import { useParams, useSearch } from '@tanstack/react-router';
-import { FlaskConical, ShieldAlert, ShieldCheck } from 'lucide-react';
-import { formatDate, formatDateTime } from '../../lib/utils';
-import { Badge } from '../../components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
-import { usePublicVerify } from '../print/printQueries';
+import { useParams, useSearch } from "@tanstack/react-router";
+import { FlaskConical, ShieldAlert, ShieldCheck } from "lucide-react";
+import { formatDate, formatDateTime } from "../../lib/utils";
+import { ThemeToggle } from "../../components/ThemeToggle";
+import { Alert, AlertDescription, AlertTitle } from "../../components/ui/alert";
+import { Badge } from "../../components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "../../components/ui/card";
+import { Skeleton } from "../../components/ui/skeleton";
+import { usePublicVerify } from "../print/printQueries";
 
 export function PublicVerifyPage() {
   const params = useParams({ strict: false }) as { sscc?: string };
   const search = useSearch({ strict: false }) as { s?: string };
 
-  const sscc = (params.sscc ?? '').trim();
-  const sig = (search.s ?? '').trim();
+  const sscc = (params.sscc ?? "").trim();
+  const sig = (search.s ?? "").trim();
 
   const query = usePublicVerify(sscc, sig);
   const data = query.data;
@@ -21,57 +30,83 @@ export function PublicVerifyPage() {
         {/* Sarv Biolabs Public Brand Header */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
               <FlaskConical className="size-5" aria-hidden="true" />
             </div>
             <div>
-              <h1 className="text-lg font-bold text-foreground">Sarv Biolabs Authenticity Portal</h1>
+              <h1 className="text-lg font-bold text-foreground">
+                Sarv Biolabs Authenticity Check
+              </h1>
               <p className="text-xs text-muted-foreground">
-                WHO-GMP • Council of Europe CEP • US DMF Traceability Verification
+                WHO-GMP · Council of Europe CEP · US DMF Product Verification
               </p>
             </div>
           </div>
-          <Badge variant="outline" className="font-mono text-xs">
-            Ed25519 VER=2
-          </Badge>
+          <div className="flex items-center gap-1.5">
+            <Badge variant="cyan" className="hidden text-xs sm:inline-flex">
+              Official Portal
+            </Badge>
+            <ThemeToggle />
+          </div>
         </div>
 
         {query.isLoading && (
           <Card>
-            <CardContent className="p-8 text-center text-sm text-muted-foreground">
-              Verifying cryptographic Ed25519 signature for <span className="font-mono">{sscc}</span>…
+            <CardHeader className="space-y-2">
+              <Skeleton className="h-6 w-2/3" />
+              <Skeleton className="h-4 w-5/6" />
+            </CardHeader>
+            <CardContent className="grid gap-4 pt-2 sm:grid-cols-2">
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <div key={idx} className="space-y-1.5">
+                  <Skeleton className="h-3 w-20" />
+                  <Skeleton className="h-4 w-36" />
+                </div>
+              ))}
             </CardContent>
           </Card>
         )}
 
         {query.isError && (
-          <Card className="border-destructive/40">
-            <CardContent className="flex items-center gap-3 p-6 text-destructive">
-              <ShieldAlert className="size-6 shrink-0" />
-              <p className="text-sm font-medium">Unable to reach verification service. Please retry.</p>
-            </CardContent>
-          </Card>
+          <Alert variant="destructive">
+            <ShieldAlert className="size-4" aria-hidden="true" />
+            <AlertTitle>Verification unavailable</AlertTitle>
+            <AlertDescription>
+              We couldn&apos;t reach the verification service right now. Please try again in a
+              moment.
+            </AlertDescription>
+          </Alert>
         )}
 
         {data && (
-          <Card className={data.valid ? 'border-emerald-300' : 'border-destructive/40'}>
-            <CardHeader className={data.valid ? 'bg-emerald-50/70' : 'bg-destructive-soft/60'}>
+          <Card
+            className={
+              data.valid ? "border-success/40" : "border-destructive/40"
+            }
+          >
+            <CardHeader
+              className={
+                data.valid
+                  ? "rounded-t-xl border-b border-success/20 bg-success-soft/60"
+                  : "rounded-t-xl border-b border-destructive/20 bg-destructive-soft/60"
+              }
+            >
               <div className="flex items-start gap-3">
                 {data.valid ? (
-                  <ShieldCheck className="mt-0.5 size-7 shrink-0 text-emerald-600" />
+                  <ShieldCheck className="mt-0.5 size-7 shrink-0 text-success" />
                 ) : (
                   <ShieldAlert className="mt-0.5 size-7 shrink-0 text-destructive" />
                 )}
                 <div className="space-y-1">
                   <CardTitle className="text-lg">
                     {data.valid
-                      ? 'Authentic Pharmaceutical Container Verified'
-                      : `Verification Failed (${data.status})`}
+                      ? "Authentic container verified"
+                      : `Verification failed (${data.status})`}
                   </CardTitle>
                   <CardDescription>
                     {data.valid
-                      ? 'The Ed25519 digital signature matches the manufacturer record for this container.'
-                      : 'This label signature could not be authenticated or the container has been scrapped. Do not use without QA confirmation.'}
+                      ? "This container label matches Sarv Biolabs manufacturing records."
+                      : "This label could not be verified or the container has been retired. Contact Quality Assurance before use."}
                   </CardDescription>
                 </div>
               </div>
@@ -79,49 +114,55 @@ export function PublicVerifyPage() {
 
             <CardContent className="grid gap-4 pt-5 text-sm sm:grid-cols-2">
               <div>
-                <p className="text-xs text-muted-foreground">SSCC</p>
-                <p className="font-mono font-semibold text-primary">{data.sscc || sscc}</p>
+                <p className="text-xs text-muted-foreground">Container Code (SSCC)</p>
+                <p className="font-mono-tabular font-semibold text-primary">
+                  {data.sscc || sscc}
+                </p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">UPIC</p>
-                <p className="font-mono font-semibold">{data.upic ?? '—'}</p>
+                <p className="text-xs text-muted-foreground">Product Code (UPIC)</p>
+                <p className="font-mono-tabular font-semibold">{data.upic ?? "—"}</p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">API / Product</p>
-                <p className="font-semibold">{data.productName ?? '—'}</p>
+                <p className="text-xs text-muted-foreground">Product</p>
+                <p className="font-semibold">{data.productName ?? "—"}</p>
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">Batch Number</p>
-                <p className="font-mono font-semibold">{data.batchNo ?? '—'}</p>
+                <p className="font-mono-tabular font-semibold">{data.batchNo ?? "—"}</p>
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">Manufacturer</p>
-                <p className="font-medium">{data.manufacturerName ?? '—'}</p>
+                <p className="font-medium">{data.manufacturerName ?? "—"}</p>
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">Drug Licence</p>
-                <p className="font-mono">{data.drugLicenseNo ?? '—'}</p>
+                <p className="font-mono-tabular">{data.drugLicenseNo ?? "—"}</p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Mfg / Expiry Date</p>
-                <p className="font-mono">
+                <p className="text-xs text-muted-foreground">Manufactured / Expiry</p>
+                <p className="font-mono-tabular">
                   {formatDate(data.mfgDate)} / {formatDate(data.expiryDate ?? data.retestDate)}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Container &amp; Weights</p>
-                <p className="font-mono">
-                  {data.containerNo ? `${data.containerNo} (${data.containerTypeLabel ?? ''})` : '—'}
-                  {data.netWeight !== null ? ` • Net ${data.netWeight} ${data.uomCode ?? ''}` : ''}
+                <p className="text-xs text-muted-foreground">Container &amp; Net Weight</p>
+                <p className="font-mono-tabular">
+                  {data.containerNo
+                    ? `${data.containerNo} (${data.containerTypeLabel ?? ""})`
+                    : "—"}
+                  {data.netWeight !== null
+                    ? ` · Net ${data.netWeight} ${data.uomCode ?? ""}`
+                    : ""}
                 </p>
               </div>
               <div className="sm:col-span-2">
                 <p className="text-xs text-muted-foreground">Storage Condition</p>
-                <p>{data.storageCondition ?? '—'}</p>
+                <p>{data.storageCondition ?? "—"}</p>
               </div>
               <div className="border-t border-border pt-3 text-xs text-muted-foreground sm:col-span-2">
-                Checked at <span className="font-mono">{formatDateTime(data.verifiedAt)}</span> • Key ID:{' '}
-                <span className="font-mono">{data.keyId ?? '—'}</span>
+                Verified at <span className="font-mono-tabular">{formatDateTime(data.verifiedAt)}</span>{" "}
+                · Signature ID: <span className="font-mono-tabular">{data.keyId ?? "—"}</span>
               </div>
             </CardContent>
           </Card>

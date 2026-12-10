@@ -16,16 +16,17 @@ import {
 } from "./features/batches/BatchListPage";
 import { BatchWorkbenchPage } from "./features/batches/BatchWorkbenchPage";
 import { ChecklistsPage } from "./features/checklists/ChecklistsPage";
-import { PrintCenterPage } from "./features/print/PrintCenterPage";
-import { ScannerPage } from "./features/scanner/ScannerPage";
-import { PublicVerifyPage } from "./features/verify/PublicVerifyPage";
 import { DashboardPage } from "./features/dashboard/DashboardPage";
+import { NotFoundPage } from "./features/errors/NotFoundPage";
 import { LiveTestRunnerProvider } from "./features/live-tester/LiveTestRunnerContext";
 import { LiveTestRunnerHud } from "./features/live-tester/LiveTestRunnerHud";
 import { CatalogPage } from "./features/master-data/CatalogPage";
 import { ManufacturersPage } from "./features/master-data/ManufacturersPage";
 import { ProductsPage } from "./features/master-data/ProductsPage";
+import { PrintCenterPage } from "./features/print/PrintCenterPage";
+import { ScannerPage } from "./features/scanner/ScannerPage";
 import { UsersPage } from "./features/users/UsersPage";
+import { PublicVerifyPage } from "./features/verify/PublicVerifyPage";
 import type { BatchStatusCode } from "./lib/types";
 
 export interface RouterContext {
@@ -39,6 +40,7 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
       {import.meta.env.DEV && <LiveTestRunnerHud />}
     </LiveTestRunnerProvider>
   ),
+  notFoundComponent: NotFoundPage,
 });
 
 const loginRoute = createRoute({
@@ -213,6 +215,7 @@ export function createAppRouter(queryClient: QueryClient) {
     context: { queryClient },
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
+    defaultNotFoundComponent: NotFoundPage,
   });
 }
 

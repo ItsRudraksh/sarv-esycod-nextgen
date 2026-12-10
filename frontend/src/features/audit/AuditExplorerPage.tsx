@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
+  AlertCircle,
   Download,
   FileDiff,
   Gauge,
@@ -14,11 +15,31 @@ import {
 import { toast } from 'sonner';
 import type { AuditEventSummary } from '../../lib/types';
 import { formatDateTime } from '../../lib/utils';
-import { Badge } from '../../components/ui/badge';
-import { Button } from '../../components/ui/button';
-import { Card, CardContent } from '../../components/ui/card';
-import { Input } from '../../components/ui/input';
-import { Select } from '../../components/ui/select';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { AuditDiffDrawer } from './AuditDiffDrawer';
 import {
   buildAuditCsvUrl,
@@ -26,6 +47,8 @@ import {
   useAuditFilterOptions,
   type AuditFilters,
 } from './auditQueries';
+
+const ALL_VALUE = '__all__';
 
 function actionBadgeVariant(
   action: string,
@@ -116,7 +139,7 @@ export function AuditExplorerPage() {
         headers: { Accept: 'text/csv' },
       });
       if (!response.ok) {
-        throw new Error(`Export failed with HTTP ${response.status}`);
+        throw new Error(`Export failed (HTTP ${response.status})`);
       }
       const blob = await response.blob();
       const objectUrl = URL.createObjectURL(blob);
@@ -127,9 +150,9 @@ export function AuditExplorerPage() {
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 4000);
-      toast.success('Audit trail CSV export downloaded');
+      toast.success('Audit trail exported as CSV');
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Unable to export audit CSV.');
+      toast.error(err instanceof Error ? err.message : 'Unable to export audit log.');
     } finally {
       setIsExporting(false);
     }
@@ -144,7 +167,6 @@ export function AuditExplorerPage() {
 
   const virtualItems = rowVirtualizer.getVirtualItems();
 
-  // Auto-fetch next keyset page when nearing the end of the virtualized list
   useEffect(() => {
     const lastItem = virtualItems[virtualItems.length - 1];
     if (!lastItem) return;
@@ -169,34 +191,39 @@ export function AuditExplorerPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="cyan">Phase 4 Analytics</Badge>
+            <Badge variant="cyan">Compliance</Badge>
             <Badge variant="success" className="gap-1">
               <Lock className="size-3" aria-hidden="true" />
-              21 CFR Part 11 Immutable
+              21 CFR Part 11 Tamper-Evident
             </Badge>
           </div>
           <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
-            Immutable Audit Trail Explorer
+            Audit Trail
           </h1>
           <p className="text-sm text-muted-foreground">
-            Keyset-paginated, virtualized compliance ledger with JSONB state diffs and streaming CSV
-            export.
+            Review permanent records of every batch, product, user, and print action with field-level
+            change history.
           </p>
         </div>
 
-        <Button
-          type="button"
-          onClick={() => void handleExportCsv()}
-          disabled={isExporting}
-          className="min-h-10 shrink-0"
-        >
-          {isExporting ? (
-            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <Download className="size-4" aria-hidden="true" />
-          )}
-          {isExporting ? 'Exporting CSV…' : 'Export CSV'}
-        </Button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              onClick={() => void handleExportCsv()}
+              disabled={isExporting}
+              className="min-h-10 shrink-0"
+            >
+              {isExporting ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Download className="size-4" aria-hidden="true" />
+              )}
+              {isExporting ? 'Exporting CSV…' : 'Export CSV'}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Download filtered audit entries as a CSV report</TooltipContent>
+        </Tooltip>
       </div>
 
       {/* Filter Toolbar */}
@@ -212,7 +239,7 @@ export function AuditExplorerPage() {
                 type="search"
                 value={rawSearch}
                 onChange={(e) => setRawSearch(e.target.value)}
-                placeholder="Search entity ID, actor, action, or JSONB…"
+                placeholder="Search record ID, user, action, or changes…"
                 aria-label="Search audit events"
                 className="pl-10"
               />
@@ -220,31 +247,39 @@ export function AuditExplorerPage() {
 
             <div className="lg:col-span-2">
               <Select
-                aria-label="Filter by entity type"
-                value={entityType}
-                onChange={(e) => setEntityType(e.target.value)}
+                value={entityType || ALL_VALUE}
+                onValueChange={(val) => setEntityType(val === ALL_VALUE ? '' : val)}
               >
-                <option value="">All Entities</option>
-                {(filterOptionsQuery.data?.entityTypes ?? []).map((et) => (
-                  <option key={et} value={et}>
-                    {et}
-                  </option>
-                ))}
+                <SelectTrigger className="w-full" aria-label="Filter by record type">
+                  <SelectValue placeholder="All Records" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL_VALUE}>All Records</SelectItem>
+                  {(filterOptionsQuery.data?.entityTypes ?? []).map((et) => (
+                    <SelectItem key={et} value={et}>
+                      {et}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
               </Select>
             </div>
 
             <div className="lg:col-span-2">
               <Select
-                aria-label="Filter by action"
-                value={action}
-                onChange={(e) => setAction(e.target.value)}
+                value={action || ALL_VALUE}
+                onValueChange={(val) => setAction(val === ALL_VALUE ? '' : val)}
               >
-                <option value="">All Actions</option>
-                {(filterOptionsQuery.data?.actions ?? []).map((act) => (
-                  <option key={act} value={act}>
-                    {act}
-                  </option>
-                ))}
+                <SelectTrigger className="w-full" aria-label="Filter by action">
+                  <SelectValue placeholder="All Actions" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL_VALUE}>All Actions</SelectItem>
+                  {(filterOptionsQuery.data?.actions ?? []).map((act) => (
+                    <SelectItem key={act} value={act}>
+                      {act}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
               </Select>
             </div>
 
@@ -254,8 +289,8 @@ export function AuditExplorerPage() {
                 list="audit-actor-options"
                 value={actorEmail}
                 onChange={(e) => setActorEmail(e.target.value)}
-                placeholder="Actor email…"
-                aria-label="Filter by actor email"
+                placeholder="User email…"
+                aria-label="Filter by user email"
               />
               <datalist id="audit-actor-options">
                 {(filterOptionsQuery.data?.actors ?? []).map((actor) => (
@@ -284,7 +319,7 @@ export function AuditExplorerPage() {
             </div>
           </div>
 
-          {/* Performance Telemetry Strip */}
+          {/* Status Strip */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
               <span className="font-mono-tabular font-semibold text-foreground">
@@ -301,7 +336,7 @@ export function AuditExplorerPage() {
               )}
               <span className="inline-flex items-center gap-1 text-success">
                 <ShieldCheck className="size-3.5" aria-hidden="true" />
-                Append-Only Trigger Enforced
+                Permanent Write-Only Log
               </span>
             </div>
 
@@ -322,40 +357,43 @@ export function AuditExplorerPage() {
       </Card>
 
       {auditQuery.isError && (
-        <div
-          role="alert"
-          className="rounded-xl border border-destructive/30 bg-destructive-soft px-4 py-3 text-sm text-destructive"
-        >
-          Unable to load immutable audit events. Ensure you have ADMIN or MANAGER access and backend
-          connectivity.
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertTitle>Couldn&apos;t load audit records</AlertTitle>
+          <AlertDescription>
+            Confirm you have Admin or Manager access and refresh the page.
+          </AlertDescription>
+        </Alert>
       )}
 
       {/* Virtualized Responsive Audit Ledger */}
-      <div className="overflow-hidden rounded-xl border border-border bg-background">
-        {/* Desktop Column Header (>= 640px) */}
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <div className="hidden grid-cols-12 gap-3 border-b border-border bg-surface px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground sm:grid">
           <div className="col-span-2">Timestamp</div>
           <div className="col-span-2">Action</div>
-          <div className="col-span-3">Entity</div>
-          <div className="col-span-3">Actor</div>
-          <div className="col-span-2 text-right">Diff / IP</div>
+          <div className="col-span-3">Record</div>
+          <div className="col-span-3">User</div>
+          <div className="col-span-2 text-right">Details / IP</div>
         </div>
 
         {auditQuery.isLoading ? (
           <div className="space-y-2.5 p-4">
             {[1, 2, 3, 4, 5].map((n) => (
-              <div key={n} className="h-16 animate-pulse rounded-lg bg-surface-subtle" />
+              <Skeleton key={n} className="h-16 w-full rounded-lg" />
             ))}
           </div>
         ) : allEvents.length === 0 ? (
-          <div className="flex flex-col items-center justify-center px-4 py-14 text-center">
-            <ScrollText className="size-8 text-muted-foreground" aria-hidden="true" />
-            <p className="mt-2.5 text-sm font-bold text-foreground">No audit events match</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Adjust your filters or clear the search query to inspect the full ledger.
-            </p>
-          </div>
+          <Empty className="border-0 py-14">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <ScrollText className="size-5" aria-hidden="true" />
+              </EmptyMedia>
+              <EmptyTitle>No matching audit events</EmptyTitle>
+              <EmptyDescription>
+                Try widening your date range or clearing the active filters.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         ) : (
           <div
             ref={scrollContainerRef}
@@ -436,7 +474,7 @@ export function AuditExplorerPage() {
                         </div>
                       </div>
 
-                      {/* Mobile Card (< 640px, iPhone Duo Outer Portrait & Split View) */}
+                      {/* Mobile Card (< 640px) */}
                       <div className="space-y-1.5 sm:hidden">
                         <div className="flex items-center justify-between gap-2">
                           <Badge
@@ -466,7 +504,7 @@ export function AuditExplorerPage() {
                           </span>
                           <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-primary">
                             <FileDiff className="size-3" aria-hidden="true" />
-                            Diff
+                            Inspect
                           </span>
                         </div>
                       </div>
@@ -478,7 +516,7 @@ export function AuditExplorerPage() {
           </div>
         )}
 
-        {/* Keyset Infinite Scroll Footer */}
+        {/* Infinite Scroll Footer */}
         {allEvents.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-surface px-4 py-2.5 text-xs">
             <span className="font-mono-tabular text-muted-foreground">
@@ -496,7 +534,7 @@ export function AuditExplorerPage() {
                 {auditQuery.isFetchingNextPage ? (
                   <>
                     <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-                    Loading next page…
+                    Loading more…
                   </>
                 ) : (
                   'Load more events'
@@ -504,7 +542,7 @@ export function AuditExplorerPage() {
               </Button>
             ) : (
               <span className="font-mono-tabular text-[11px] text-muted-foreground">
-                End of ledger
+                End of log
               </span>
             )}
           </div>

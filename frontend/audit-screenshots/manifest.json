@@ -1,0 +1,718 @@
+{
+  "capturedAt": "2026-12-10T20:20:40.116Z",
+  "totalScreenshots": 48,
+  "overflowCount": 3,
+  "entries": [
+    {
+      "screen": "01-login",
+      "route": "/login",
+      "theme": "light",
+      "breakpoint": "mobile",
+      "width": 382,
+      "height": 580,
+      "scrollWidth": 382,
+      "innerWidth": 382,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template).",
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "file": "mobile/01-login.png"
+    },
+    {
+      "screen": "01-login",
+      "route": "/login",
+      "theme": "light",
+      "breakpoint": "tablet",
+      "width": 768,
+      "height": 1024,
+      "scrollWidth": 768,
+      "innerWidth": 768,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template).",
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "file": "tablet/01-login.png"
+    },
+    {
+      "screen": "01-login",
+      "route": "/login",
+      "theme": "light",
+      "breakpoint": "desktop",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template).",
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "file": "desktop/01-login.png"
+    },
+    {
+      "screen": "02-dashboard",
+      "route": "/",
+      "theme": "light",
+      "breakpoint": "mobile",
+      "width": 382,
+      "height": 580,
+      "scrollWidth": 568,
+      "innerWidth": 382,
+      "hasHorizontalOverflow": true,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "mobile/02-dashboard.png"
+    },
+    {
+      "screen": "03-batches",
+      "route": "/batches",
+      "theme": "light",
+      "breakpoint": "mobile",
+      "width": 382,
+      "height": 580,
+      "scrollWidth": 382,
+      "innerWidth": 382,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "mobile/03-batches.png"
+    },
+    {
+      "screen": "04-batch-new",
+      "route": "/batches/new",
+      "theme": "light",
+      "breakpoint": "mobile",
+      "width": 382,
+      "height": 580,
+      "scrollWidth": 382,
+      "innerWidth": 382,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "mobile/04-batch-new.png"
+    },
+    {
+      "screen": "05-batch-print",
+      "route": "/batches/4/print",
+      "theme": "light",
+      "breakpoint": "mobile",
+      "width": 382,
+      "height": 580,
+      "scrollWidth": 382,
+      "innerWidth": 382,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "mobile/05-batch-print.png"
+    },
+    {
+      "screen": "06-batch-scan",
+      "route": "/batches/4/scan",
+      "theme": "light",
+      "breakpoint": "mobile",
+      "width": 382,
+      "height": 580,
+      "scrollWidth": 382,
+      "innerWidth": 382,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "mobile/06-batch-scan.png"
+    },
+    {
+      "screen": "07-checklists",
+      "route": "/checklists",
+      "theme": "light",
+      "breakpoint": "mobile",
+      "width": 382,
+      "height": 580,
+      "scrollWidth": 382,
+      "innerWidth": 382,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "mobile/07-checklists.png"
+    },
+    {
+      "screen": "08-products",
+      "route": "/products",
+      "theme": "light",
+      "breakpoint": "mobile",
+      "width": 382,
+      "height": 580,
+      "scrollWidth": 382,
+      "innerWidth": 382,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "mobile/08-products.png"
+    },
+    {
+      "screen": "09-manufacturers",
+      "route": "/manufacturers",
+      "theme": "light",
+      "breakpoint": "mobile",
+      "width": 382,
+      "height": 580,
+      "scrollWidth": 382,
+      "innerWidth": 382,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "mobile/09-manufacturers.png"
+    },
+    {
+      "screen": "10-catalog",
+      "route": "/catalog",
+      "theme": "light",
+      "breakpoint": "mobile",
+      "width": 382,
+      "height": 580,
+      "scrollWidth": 382,
+      "innerWidth": 382,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "mobile/10-catalog.png"
+    },
+    {
+      "screen": "11-audit",
+      "route": "/audit",
+      "theme": "light",
+      "breakpoint": "mobile",
+      "width": 382,
+      "height": 580,
+      "scrollWidth": 382,
+      "innerWidth": 382,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "mobile/11-audit.png"
+    },
+    {
+      "screen": "12-users",
+      "route": "/users",
+      "theme": "light",
+      "breakpoint": "mobile",
+      "width": 382,
+      "height": 580,
+      "scrollWidth": 382,
+      "innerWidth": 382,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "mobile/12-users.png"
+    },
+    {
+      "screen": "13-public-verify",
+      "route": "/verify/AAICS6960Q01N7L2P7I",
+      "theme": "light",
+      "breakpoint": "mobile",
+      "width": 382,
+      "height": 580,
+      "scrollWidth": 382,
+      "innerWidth": 382,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "mobile/13-public-verify.png"
+    },
+    {
+      "screen": "14-not-found-404",
+      "route": "/this-route-does-not-exist",
+      "theme": "light",
+      "breakpoint": "mobile",
+      "width": 382,
+      "height": 580,
+      "scrollWidth": 382,
+      "innerWidth": 382,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "mobile/14-not-found-404.png"
+    },
+    {
+      "screen": "02-dashboard",
+      "route": "/",
+      "theme": "light",
+      "breakpoint": "tablet",
+      "width": 768,
+      "height": 1024,
+      "scrollWidth": 768,
+      "innerWidth": 768,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "tablet/02-dashboard.png"
+    },
+    {
+      "screen": "03-batches",
+      "route": "/batches",
+      "theme": "light",
+      "breakpoint": "tablet",
+      "width": 768,
+      "height": 1024,
+      "scrollWidth": 768,
+      "innerWidth": 768,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "tablet/03-batches.png"
+    },
+    {
+      "screen": "04-batch-new",
+      "route": "/batches/new",
+      "theme": "light",
+      "breakpoint": "tablet",
+      "width": 768,
+      "height": 1024,
+      "scrollWidth": 768,
+      "innerWidth": 768,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "tablet/04-batch-new.png"
+    },
+    {
+      "screen": "05-batch-print",
+      "route": "/batches/4/print",
+      "theme": "light",
+      "breakpoint": "tablet",
+      "width": 768,
+      "height": 1024,
+      "scrollWidth": 768,
+      "innerWidth": 768,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "tablet/05-batch-print.png"
+    },
+    {
+      "screen": "06-batch-scan",
+      "route": "/batches/4/scan",
+      "theme": "light",
+      "breakpoint": "tablet",
+      "width": 768,
+      "height": 1024,
+      "scrollWidth": 768,
+      "innerWidth": 768,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "tablet/06-batch-scan.png"
+    },
+    {
+      "screen": "07-checklists",
+      "route": "/checklists",
+      "theme": "light",
+      "breakpoint": "tablet",
+      "width": 768,
+      "height": 1024,
+      "scrollWidth": 768,
+      "innerWidth": 768,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "tablet/07-checklists.png"
+    },
+    {
+      "screen": "08-products",
+      "route": "/products",
+      "theme": "light",
+      "breakpoint": "tablet",
+      "width": 768,
+      "height": 1024,
+      "scrollWidth": 773,
+      "innerWidth": 768,
+      "hasHorizontalOverflow": true,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "tablet/08-products.png"
+    },
+    {
+      "screen": "09-manufacturers",
+      "route": "/manufacturers",
+      "theme": "light",
+      "breakpoint": "tablet",
+      "width": 768,
+      "height": 1024,
+      "scrollWidth": 768,
+      "innerWidth": 768,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "tablet/09-manufacturers.png"
+    },
+    {
+      "screen": "10-catalog",
+      "route": "/catalog",
+      "theme": "light",
+      "breakpoint": "tablet",
+      "width": 768,
+      "height": 1024,
+      "scrollWidth": 768,
+      "innerWidth": 768,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "tablet/10-catalog.png"
+    },
+    {
+      "screen": "11-audit",
+      "route": "/audit",
+      "theme": "light",
+      "breakpoint": "tablet",
+      "width": 768,
+      "height": 1024,
+      "scrollWidth": 768,
+      "innerWidth": 768,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "tablet/11-audit.png"
+    },
+    {
+      "screen": "12-users",
+      "route": "/users",
+      "theme": "light",
+      "breakpoint": "tablet",
+      "width": 768,
+      "height": 1024,
+      "scrollWidth": 768,
+      "innerWidth": 768,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "tablet/12-users.png"
+    },
+    {
+      "screen": "13-public-verify",
+      "route": "/verify/AAICS6960Q01N7L2P7I",
+      "theme": "light",
+      "breakpoint": "tablet",
+      "width": 768,
+      "height": 1024,
+      "scrollWidth": 768,
+      "innerWidth": 768,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "tablet/13-public-verify.png"
+    },
+    {
+      "screen": "14-not-found-404",
+      "route": "/this-route-does-not-exist",
+      "theme": "light",
+      "breakpoint": "tablet",
+      "width": 768,
+      "height": 1024,
+      "scrollWidth": 768,
+      "innerWidth": 768,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "tablet/14-not-found-404.png"
+    },
+    {
+      "screen": "02-dashboard",
+      "route": "/",
+      "theme": "light",
+      "breakpoint": "desktop",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "desktop/02-dashboard.png"
+    },
+    {
+      "screen": "03-batches",
+      "route": "/batches",
+      "theme": "light",
+      "breakpoint": "desktop",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "desktop/03-batches.png"
+    },
+    {
+      "screen": "04-batch-new",
+      "route": "/batches/new",
+      "theme": "light",
+      "breakpoint": "desktop",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "desktop/04-batch-new.png"
+    },
+    {
+      "screen": "05-batch-print",
+      "route": "/batches/4/print",
+      "theme": "light",
+      "breakpoint": "desktop",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "desktop/05-batch-print.png"
+    },
+    {
+      "screen": "06-batch-scan",
+      "route": "/batches/4/scan",
+      "theme": "light",
+      "breakpoint": "desktop",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "desktop/06-batch-scan.png"
+    },
+    {
+      "screen": "07-checklists",
+      "route": "/checklists",
+      "theme": "light",
+      "breakpoint": "desktop",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "desktop/07-checklists.png"
+    },
+    {
+      "screen": "08-products",
+      "route": "/products",
+      "theme": "light",
+      "breakpoint": "desktop",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "desktop/08-products.png"
+    },
+    {
+      "screen": "09-manufacturers",
+      "route": "/manufacturers",
+      "theme": "light",
+      "breakpoint": "desktop",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "desktop/09-manufacturers.png"
+    },
+    {
+      "screen": "10-catalog",
+      "route": "/catalog",
+      "theme": "light",
+      "breakpoint": "desktop",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "desktop/10-catalog.png"
+    },
+    {
+      "screen": "11-audit",
+      "route": "/audit",
+      "theme": "light",
+      "breakpoint": "desktop",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "desktop/11-audit.png"
+    },
+    {
+      "screen": "12-users",
+      "route": "/users",
+      "theme": "light",
+      "breakpoint": "desktop",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "desktop/12-users.png"
+    },
+    {
+      "screen": "13-public-verify",
+      "route": "/verify/AAICS6960Q01N7L2P7I",
+      "theme": "light",
+      "breakpoint": "desktop",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "desktop/13-public-verify.png"
+    },
+    {
+      "screen": "14-not-found-404",
+      "route": "/this-route-does-not-exist",
+      "theme": "light",
+      "breakpoint": "desktop",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [
+        "Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template)."
+      ],
+      "file": "desktop/14-not-found-404.png"
+    },
+    {
+      "screen": "15-dashboard-dark",
+      "route": "/",
+      "theme": "dark",
+      "breakpoint": "mobile",
+      "width": 382,
+      "height": 580,
+      "scrollWidth": 568,
+      "innerWidth": 382,
+      "hasHorizontalOverflow": true,
+      "consoleErrors": [],
+      "file": "mobile/15-dashboard-dark.png"
+    },
+    {
+      "screen": "16-batches-dark",
+      "route": "/batches",
+      "theme": "dark",
+      "breakpoint": "mobile",
+      "width": 382,
+      "height": 580,
+      "scrollWidth": 382,
+      "innerWidth": 382,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [],
+      "file": "mobile/16-batches-dark.png"
+    },
+    {
+      "screen": "17-not-found-dark",
+      "route": "/this-route-does-not-exist",
+      "theme": "dark",
+      "breakpoint": "mobile",
+      "width": 382,
+      "height": 580,
+      "scrollWidth": 382,
+      "innerWidth": 382,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [],
+      "file": "mobile/17-not-found-dark.png"
+    },
+    {
+      "screen": "15-dashboard-dark",
+      "route": "/",
+      "theme": "dark",
+      "breakpoint": "desktop",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [],
+      "file": "desktop/15-dashboard-dark.png"
+    },
+    {
+      "screen": "16-batches-dark",
+      "route": "/batches",
+      "theme": "dark",
+      "breakpoint": "desktop",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [],
+      "file": "desktop/16-batches-dark.png"
+    },
+    {
+      "screen": "17-not-found-dark",
+      "route": "/this-route-does-not-exist",
+      "theme": "dark",
+      "breakpoint": "desktop",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "hasHorizontalOverflow": false,
+      "consoleErrors": [],
+      "file": "desktop/17-not-found-dark.png"
+    }
+  ]
+}

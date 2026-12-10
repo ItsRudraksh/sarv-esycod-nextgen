@@ -9,6 +9,7 @@ import {
   type SortingState,
 } from '@tanstack/react-table';
 import {
+  AlertCircle,
   ArrowUpDown,
   Eye,
   FlaskConical,
@@ -27,18 +28,39 @@ import {
 } from '../../lib/types';
 import { cn, formatDate } from '../../lib/utils';
 import { useProducts } from '../master-data/masterDataQueries';
-import { Badge } from '../../components/ui/badge';
-import { Button } from '../../components/ui/button';
-import { Card, CardContent } from '../../components/ui/card';
-import { Input } from '../../components/ui/input';
-import { Select } from '../../components/ui/select';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from '../../components/ui/sheet';
+} from '@/components/ui/sheet';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { useBatches } from './batchQueries';
 import { BatchQaPanel } from './BatchQaPanel';
 
@@ -48,6 +70,7 @@ export interface BatchListSearchParams {
   q?: string;
 }
 
+const ALL_VALUE = '__all__';
 const columnHelper = createColumnHelper<BatchSummary>();
 
 function useIsDualPaneViewport(): boolean {
@@ -83,7 +106,6 @@ export function BatchListPage() {
     setRawSearch(searchParams.q ?? '');
   }, [searchParams.q]);
 
-  // Debounce URL-synced search query `q`
   useEffect(() => {
     const trimmed = rawSearch.trim();
     const currentQ = searchParams.q ?? '';
@@ -219,55 +241,78 @@ export function BatchListPage() {
           const isSelected = selectedBatchId === row.id;
           return (
             <div className="flex items-center justify-end gap-1.5">
-              <Button
-                type="button"
-                variant={isSelected ? 'default' : 'subtle'}
-                size="sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setSelectedBatchId(row.id);
-                }}
-              >
-                <Eye className="size-3.5" />
-                Inspect
-              </Button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant={isSelected ? 'default' : 'subtle'}
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedBatchId(row.id);
+                    }}
+                  >
+                    <Eye className="size-3.5" />
+                    Inspect
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Open QA weights, checklists, and signatures</TooltipContent>
+              </Tooltip>
+
               {row.status < 3 && (
-                <Button
-                  asChild
-                  variant="outline"
-                  size="sm"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <Link to="/batches/$batchId/edit" params={{ batchId: String(row.id) }}>
-                    <Pencil className="size-3.5" />
-                    Edit
-                  </Link>
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      asChild
+                      variant="outline"
+                      size="sm"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Link to="/batches/$batchId/edit" params={{ batchId: String(row.id) }}>
+                        <Pencil className="size-3.5" />
+                        Edit
+                      </Link>
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Edit batch details and container weights</TooltipContent>
+                </Tooltip>
               )}
+
               {(row.status === 3 || row.status === 4) && (
                 <>
-                  <Button
-                    asChild
-                    variant="outline"
-                    size="sm"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <Link to="/batches/$batchId/print" params={{ batchId: String(row.id) }}>
-                      <Printer className="size-3.5" />
-                      Print
-                    </Link>
-                  </Button>
-                  <Button
-                    asChild
-                    variant="outline"
-                    size="sm"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <Link to="/batches/$batchId/scan" params={{ batchId: String(row.id) }}>
-                      <ScanLine className="size-3.5" />
-                      Scan
-                    </Link>
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        asChild
+                        variant="outline"
+                        size="sm"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <Link to="/batches/$batchId/print" params={{ batchId: String(row.id) }}>
+                          <Printer className="size-3.5" />
+                          Print
+                        </Link>
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Open Print Center for PDF &amp; thermal labels</TooltipContent>
+                  </Tooltip>
+
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        asChild
+                        variant="outline"
+                        size="sm"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <Link to="/batches/$batchId/scan" params={{ batchId: String(row.id) }}>
+                          <ScanLine className="size-3.5" />
+                          Scan
+                        </Link>
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Scan and verify printed drum QR codes</TooltipContent>
+                  </Tooltip>
                 </>
               )}
             </div>
@@ -295,17 +340,17 @@ export function BatchListPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="cyan">Phase 2 Workflow</Badge>
+            <Badge variant="cyan">Production &amp; QA</Badge>
             <span className="font-mono-tabular text-xs text-muted-foreground">
               21 CFR Part 11 Controlled
             </span>
           </div>
           <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
-            Batch Manufacturing &amp; QA Queue
+            Batches &amp; QA Queue
           </h1>
           <p className="text-sm text-muted-foreground">
-            Track batches from production entry through QA weight verification, checklist
-            evaluation, and dual-component electronic approval.
+            Manage batches from production entry through QA weight checks, inspection checklists,
+            and electronic sign-off.
           </p>
         </div>
 
@@ -336,39 +381,47 @@ export function BatchListPage() {
 
         <div className="sm:col-span-3">
           <Select
-            aria-label="Filter by batch status"
-            value={searchParams.status ? String(searchParams.status) : ''}
-            onChange={(e) =>
+            value={searchParams.status ? String(searchParams.status) : ALL_VALUE}
+            onValueChange={(val) =>
               updateFilter({
-                status: e.target.value ? (Number(e.target.value) as BatchStatusCode) : undefined,
+                status: val === ALL_VALUE ? undefined : (Number(val) as BatchStatusCode),
               })
             }
           >
-            <option value="">All Statuses</option>
-            <option value="1">1 — For Production</option>
-            <option value="2">2 — For QA Review</option>
-            <option value="3">3 — QA Approved</option>
-            <option value="4">4 — Verified</option>
-            <option value="5">5 — Scrapped</option>
+            <SelectTrigger className="w-full" aria-label="Filter by batch status">
+              <SelectValue placeholder="All Statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_VALUE}>All Statuses</SelectItem>
+              <SelectItem value="1">1 — For Production</SelectItem>
+              <SelectItem value="2">2 — For QA Review</SelectItem>
+              <SelectItem value="3">3 — QA Approved</SelectItem>
+              <SelectItem value="4">4 — Verified</SelectItem>
+              <SelectItem value="5">5 — Scrapped</SelectItem>
+            </SelectContent>
           </Select>
         </div>
 
         <div className="sm:col-span-3">
           <Select
-            aria-label="Filter by product"
-            value={searchParams.productId ? String(searchParams.productId) : ''}
-            onChange={(e) =>
+            value={searchParams.productId ? String(searchParams.productId) : ALL_VALUE}
+            onValueChange={(val) =>
               updateFilter({
-                productId: e.target.value ? Number(e.target.value) : undefined,
+                productId: val === ALL_VALUE ? undefined : Number(val),
               })
             }
           >
-            <option value="">All Products</option>
-            {(productsQuery.data ?? []).map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.code} — {p.name}
-              </option>
-            ))}
+            <SelectTrigger className="w-full" aria-label="Filter by product">
+              <SelectValue placeholder="All Products" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_VALUE}>All Products</SelectItem>
+              {(productsQuery.data ?? []).map((p) => (
+                <SelectItem key={p.id} value={String(p.id)}>
+                  {p.code} — {p.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
           </Select>
         </div>
 
@@ -393,12 +446,13 @@ export function BatchListPage() {
       </div>
 
       {batchesQuery.isError && (
-        <div
-          role="alert"
-          className="rounded-xl border border-destructive/30 bg-destructive-soft px-4 py-3 text-sm text-destructive"
-        >
-          Unable to load batches. Verify backend API connectivity and refresh.
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertTitle>Couldn&apos;t load batches</AlertTitle>
+          <AlertDescription>
+            Check your connection to the server and refresh the page.
+          </AlertDescription>
+        </Alert>
       )}
 
       {/* Dual-Pane Master-Detail Layout with 28px Central Hinge Gutter (>= 900px) */}
@@ -412,7 +466,7 @@ export function BatchListPage() {
         {/* Left Master Pane */}
         <div className="min-w-0">
           {/* Desktop / Tablet TanStack Table (>= 640px) */}
-          <div className="hidden overflow-x-auto rounded-xl border border-border bg-background sm:block">
+          <div className="hidden overflow-x-auto rounded-xl border border-border bg-card sm:block">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
                 {table.getHeaderGroups().map((headerGroup) => (
@@ -445,20 +499,44 @@ export function BatchListPage() {
               <tbody className="divide-y divide-border">
                 {batchesQuery.isLoading ? (
                   <tr>
-                    <td
-                      colSpan={columns.length}
-                      className="px-4 py-10 text-center text-muted-foreground"
-                    >
-                      Loading batches…
+                    <td colSpan={columns.length} className="p-4">
+                      <div className="space-y-2.5">
+                        {[1, 2, 3, 4].map((n) => (
+                          <Skeleton key={n} className="h-12 w-full rounded-lg" />
+                        ))}
+                      </div>
                     </td>
                   </tr>
                 ) : table.getRowModel().rows.length === 0 ? (
                   <tr>
-                    <td
-                      colSpan={columns.length}
-                      className="px-4 py-12 text-center text-muted-foreground"
-                    >
-                      No batches match the active filters.
+                    <td colSpan={columns.length} className="p-0">
+                      <Empty className="border-0 py-12">
+                        <EmptyHeader>
+                          <EmptyMedia variant="icon">
+                            <FlaskConical className="size-5" aria-hidden="true" />
+                          </EmptyMedia>
+                          <EmptyTitle>No batches found</EmptyTitle>
+                          <EmptyDescription>
+                            {hasActiveFilters
+                              ? 'No batches match your current filters.'
+                              : 'Create your first production batch to get started.'}
+                          </EmptyDescription>
+                        </EmptyHeader>
+                        <EmptyContent>
+                          {hasActiveFilters ? (
+                            <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
+                              Clear filters
+                            </Button>
+                          ) : (
+                            <Button asChild size="sm">
+                              <Link to="/batches/new">
+                                <Plus className="size-4" />
+                                New Batch
+                              </Link>
+                            </Button>
+                          )}
+                        </EmptyContent>
+                      </Empty>
                     </td>
                   </tr>
                 ) : (
@@ -486,23 +564,26 @@ export function BatchListPage() {
             </table>
           </div>
 
-          {/* Mobile Stacked Cards (< 640px, iPhone Duo 382px / 385px) */}
+          {/* Mobile Stacked Cards (< 640px) */}
           <div className="space-y-3 sm:hidden">
             {batchesQuery.isLoading ? (
               [1, 2, 3].map((n) => (
-                <div
-                  key={n}
-                  className="h-36 animate-pulse rounded-xl border border-border bg-background"
-                />
+                <Skeleton key={n} className="h-36 w-full rounded-xl" />
               ))
             ) : batches.length === 0 ? (
               <Card>
-                <CardContent className="flex flex-col items-center py-10 text-center">
-                  <FlaskConical className="size-7 text-muted-foreground" />
-                  <p className="mt-2 text-sm font-bold text-foreground">No batches found</p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Create a new production batch or clear your filters.
-                  </p>
+                <CardContent className="p-0">
+                  <Empty className="border-0 py-10">
+                    <EmptyHeader>
+                      <EmptyMedia variant="icon">
+                        <FlaskConical className="size-5" aria-hidden="true" />
+                      </EmptyMedia>
+                      <EmptyTitle>No batches found</EmptyTitle>
+                      <EmptyDescription>
+                        Create a new batch or clear your active filters.
+                      </EmptyDescription>
+                    </EmptyHeader>
+                  </Empty>
                 </CardContent>
               </Card>
             ) : (
@@ -623,7 +704,7 @@ export function BatchListPage() {
           </div>
         </div>
 
-        {/* 28px Central Hinge Gutter for iPhone Duo Inner Landscape (951×585) & Desktop */}
+        {/* 28px Central Hinge Gutter (>= 900px) */}
         {showDualPane && (
           <div
             data-testid="fold-gutter"
@@ -638,7 +719,7 @@ export function BatchListPage() {
         {showDualPane && (
           <section
             aria-label="Batch QA inspection panel"
-            className="hidden min-w-0 overflow-hidden rounded-xl border border-border bg-background shadow-xs min-[900px]:sticky min-[900px]:top-4 min-[900px]:flex min-[900px]:max-h-[calc(100dvh-2.5rem)] min-[900px]:flex-col"
+            className="hidden min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-xs min-[900px]:sticky min-[900px]:top-4 min-[900px]:flex min-[900px]:max-h-[calc(100dvh-2.5rem)] min-[900px]:flex-col"
           >
             <BatchQaPanel
               batchId={selectedBatchId}

@@ -1,19 +1,21 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from "react";
 import {
   createColumnHelper,
   flexRender,
   getCoreRowModel,
   useReactTable,
-} from '@tanstack/react-table';
-import { Lock, Pencil, Plus, Shield, Unlock, Users } from 'lucide-react';
-import { toast } from 'sonner';
-import { z } from 'zod';
-import { ApiError } from '../../lib/api';
-import type { UserCreatePayload, UserRecord, UserUpdatePayload } from '../../lib/types';
-import { formatDate } from '../../lib/utils';
-import { Badge } from '../../components/ui/badge';
-import { Button } from '../../components/ui/button';
-import { Card, CardContent } from '../../components/ui/card';
+} from "@tanstack/react-table";
+import { AlertCircle, Lock, Pencil, Plus, Shield, Unlock, Users } from "lucide-react";
+import { toast } from "sonner";
+import { z } from "zod";
+import { ApiError } from "../../lib/api";
+import type { UserCreatePayload, UserRecord, UserUpdatePayload } from "../../lib/types";
+import { formatDate } from "../../lib/utils";
+import { Alert, AlertDescription } from "../../components/ui/alert";
+import { Badge } from "../../components/ui/badge";
+import { Button } from "../../components/ui/button";
+import { Card, CardContent } from "../../components/ui/card";
+import { Checkbox } from "../../components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -21,9 +23,30 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '../../components/ui/dialog';
-import { Input, NativeSelect } from '../../components/ui/input';
-import { Label } from '../../components/ui/label';
+} from "../../components/ui/dialog";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "../../components/ui/empty";
+import { Input } from "../../components/ui/input";
+import { Label } from "../../components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../../components/ui/select";
+import { Skeleton } from "../../components/ui/skeleton";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "../../components/ui/tooltip";
 import {
   useCreateUser,
   useDepartments,
@@ -31,33 +54,35 @@ import {
   useUpdateUser,
   useUserGroups,
   useUsers,
-} from '../master-data/masterDataQueries';
+} from "../master-data/masterDataQueries";
+
+const NONE_DEPT = "__none__";
 
 interface CapabilityDef {
   key:
-    | 'canApproveProduct'
-    | 'canApproveCustomer'
-    | 'canAddChecklist'
-    | 'canPrintPacking'
-    | 'canPrintLabel'
-    | 'canApproveCoa';
+    | "canApproveProduct"
+    | "canApproveCustomer"
+    | "canAddChecklist"
+    | "canPrintPacking"
+    | "canPrintLabel"
+    | "canApproveCoa";
   label: string;
   shortLabel: string;
 }
 
 const CAPABILITIES: CapabilityDef[] = [
-  { key: 'canApproveProduct', label: 'Approve Products', shortLabel: 'Approve Prod' },
-  { key: 'canApproveCustomer', label: 'Approve Customers', shortLabel: 'Approve Cust' },
-  { key: 'canAddChecklist', label: 'Add QA Checklists', shortLabel: 'QA Checklist' },
-  { key: 'canPrintPacking', label: 'Print Packing Slips', shortLabel: 'Print Packing' },
-  { key: 'canPrintLabel', label: 'Print Container Labels', shortLabel: 'Print Label' },
-  { key: 'canApproveCoa', label: 'Approve CoA', shortLabel: 'Approve CoA' },
+  { key: "canApproveProduct", label: "Approve Products", shortLabel: "Approve Prod" },
+  { key: "canApproveCustomer", label: "Approve Customers", shortLabel: "Approve Cust" },
+  { key: "canAddChecklist", label: "Add QA Checklists", shortLabel: "QA Checklist" },
+  { key: "canPrintPacking", label: "Print Packing Slips", shortLabel: "Print Packing" },
+  { key: "canPrintLabel", label: "Print Container Labels", shortLabel: "Print Label" },
+  { key: "canApproveCoa", label: "Approve CoA", shortLabel: "Approve CoA" },
 ];
 
 const userBaseSchema = z.object({
-  email: z.string().trim().email('Enter a valid work email.'),
-  displayName: z.string().trim().min(2, 'Display name is required.'),
-  groupId: z.string().min(1, 'Select a user group.'),
+  email: z.string().trim().email("Enter a valid work email."),
+  displayName: z.string().trim().min(2, "Full name is required."),
+  groupId: z.string().min(1, "Select a role."),
   departmentId: z.string(),
   password: z.string(),
   expireOn: z.string(),
@@ -73,12 +98,12 @@ const userBaseSchema = z.object({
 type UserFormState = z.infer<typeof userBaseSchema>;
 
 const EMPTY_FORM: UserFormState = {
-  email: '',
-  displayName: '',
-  groupId: '',
-  departmentId: '',
-  password: '',
-  expireOn: '',
+  email: "",
+  displayName: "",
+  groupId: "",
+  departmentId: "",
+  password: "",
+  expireOn: "",
   isActive: true,
   canApproveProduct: false,
   canApproveCustomer: false,
@@ -113,7 +138,11 @@ export function UsersPage() {
     setEditing(null);
     setForm({
       ...EMPTY_FORM,
-      groupId: groupsQuery.data?.[2]?.id ? String(groupsQuery.data[2].id) : '',
+      groupId: groupsQuery.data?.[2]?.id
+        ? String(groupsQuery.data[2].id)
+        : groupsQuery.data?.[0]?.id
+          ? String(groupsQuery.data[0].id)
+          : "",
     });
     setFormError(null);
     setDialogOpen(true);
@@ -125,9 +154,9 @@ export function UsersPage() {
       email: user.email,
       displayName: user.displayName,
       groupId: String(user.groupId),
-      departmentId: user.departmentId ? String(user.departmentId) : '',
-      password: '',
-      expireOn: user.expireOn ? user.expireOn.slice(0, 10) : '',
+      departmentId: user.departmentId ? String(user.departmentId) : "",
+      password: "",
+      expireOn: user.expireOn ? user.expireOn.slice(0, 10) : "",
       isActive: user.isActive,
       canApproveProduct: user.canApproveProduct,
       canApproveCustomer: user.canApproveCustomer,
@@ -145,7 +174,7 @@ export function UsersPage() {
       await unlockUser.mutateAsync(user.id);
       toast.success(`Unlocked ${user.displayName}`);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.detail : 'Unable to unlock account.');
+      toast.error(err instanceof ApiError ? err.detail : "Could not unlock account.");
     }
   }
 
@@ -155,12 +184,12 @@ export function UsersPage() {
 
     const parsed = userBaseSchema.safeParse(form);
     if (!parsed.success) {
-      setFormError(parsed.error.issues[0]?.message ?? 'Please check required fields.');
+      setFormError(parsed.error.issues[0]?.message ?? "Please check required fields.");
       return;
     }
 
     if (!editing && form.password.length < 8) {
-      setFormError('Initial password must be at least 8 characters.');
+      setFormError("Initial password must be at least 8 characters.");
       return;
     }
 
@@ -168,7 +197,8 @@ export function UsersPage() {
       email: form.email.trim(),
       displayName: form.displayName.trim(),
       groupId: Number(form.groupId),
-      departmentId: form.departmentId ? Number(form.departmentId) : null,
+      departmentId:
+        form.departmentId && form.departmentId !== NONE_DEPT ? Number(form.departmentId) : null,
       canApproveProduct: form.canApproveProduct,
       canApproveCustomer: form.canApproveCustomer,
       canAddChecklist: form.canAddChecklist,
@@ -186,25 +216,25 @@ export function UsersPage() {
           ...(form.password.trim() ? { password: form.password } : {}),
         };
         await updateUser.mutateAsync({ id: editing.id, payload });
-        toast.success('User account updated');
+        toast.success("User account updated");
       } else {
         const payload: UserCreatePayload = {
           ...common,
           password: form.password,
         };
         await createUser.mutateAsync(payload);
-        toast.success('User account created');
+        toast.success("User account created");
       }
       setDialogOpen(false);
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.detail : 'Unable to save user.');
+      setFormError(err instanceof ApiError ? err.detail : "Could not save user.");
     }
   }
 
   const columns = useMemo(
     () => [
-      columnHelper.accessor('displayName', {
-        header: 'Operator',
+      columnHelper.accessor("displayName", {
+        header: "Staff Member",
         cell: (info) => {
           const u = info.row.original;
           return (
@@ -215,8 +245,8 @@ export function UsersPage() {
           );
         },
       }),
-      columnHelper.accessor('groupName', {
-        header: 'Role & Dept',
+      columnHelper.accessor("groupName", {
+        header: "Role & Dept",
         cell: (info) => {
           const u = info.row.original;
           return (
@@ -228,13 +258,13 @@ export function UsersPage() {
         },
       }),
       columnHelper.display({
-        id: 'capabilities',
-        header: '2-Layer Capabilities',
+        id: "capabilities",
+        header: "Special Permissions",
         cell: (info) => {
           const u = info.row.original;
           const activeCaps = CAPABILITIES.filter((cap) => u[cap.key]);
           if (activeCaps.length === 0) {
-            return <span className="text-xs text-muted-foreground">Group defaults only</span>;
+            return <span className="text-xs text-muted-foreground">Role defaults</span>;
           }
           return (
             <div className="flex max-w-xs flex-wrap gap-1">
@@ -248,16 +278,16 @@ export function UsersPage() {
         },
       }),
       columnHelper.display({
-        id: 'status',
-        header: 'Status',
+        id: "status",
+        header: "Status",
         cell: (info) => {
           const u = info.row.original;
           const locked = isUserLocked(u);
           return (
             <div className="space-y-1">
               <div className="flex flex-wrap gap-1.5">
-                <Badge variant={u.isActive ? 'success' : 'secondary'}>
-                  {u.isActive ? 'Active' : 'Disabled'}
+                <Badge variant={u.isActive ? "success" : "secondary"}>
+                  {u.isActive ? "Active" : "Disabled"}
                 </Badge>
                 {locked && (
                   <Badge variant="destructive">
@@ -276,7 +306,7 @@ export function UsersPage() {
         },
       }),
       columnHelper.display({
-        id: 'actions',
+        id: "actions",
         header: () => <span className="sr-only">Actions</span>,
         cell: (info) => {
           const u = info.row.original;
@@ -284,15 +314,20 @@ export function UsersPage() {
           return (
             <div className="flex items-center justify-end gap-2">
               {locked && (
-                <Button
-                  variant="subtle"
-                  size="sm"
-                  onClick={() => handleUnlock(u)}
-                  disabled={unlockUser.isPending}
-                >
-                  <Unlock className="size-3.5" />
-                  Unlock
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="subtle"
+                      size="sm"
+                      onClick={() => handleUnlock(u)}
+                      disabled={unlockUser.isPending}
+                    >
+                      <Unlock className="size-3.5" />
+                      Unlock
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Clear failed login lockout</TooltipContent>
+                </Tooltip>
               )}
               <Button variant="outline" size="sm" onClick={() => openEdit(u)}>
                 <Pencil className="size-3.5" />
@@ -326,30 +361,29 @@ export function UsersPage() {
             </Badge>
           </div>
           <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
-            Users &amp; 2-Layer RBAC
+            Users &amp; Access
           </h1>
           <p className="text-sm text-muted-foreground">
-            Manage operator accounts, group assignments, granular capability flags, expiry dates,
-            and security lockouts.
+            Manage staff accounts, roles, special permissions, and account lockouts.
           </p>
         </div>
         <Button onClick={openCreate}>
           <Plus className="size-4" />
-          Provision User
+          Add User
         </Button>
       </div>
 
       {usersQuery.isError && (
-        <div
-          role="alert"
-          className="rounded-xl border border-destructive/30 bg-destructive-soft px-4 py-3 text-sm text-destructive"
-        >
-          Unable to load users. Confirm you have Admin privileges and refresh.
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" aria-hidden="true" />
+          <AlertDescription>
+            Could not load users. Make sure you have Admin access and refresh.
+          </AlertDescription>
+        </Alert>
       )}
 
       {/* Desktop / Tablet TanStack Table (>= 640px) */}
-      <div className="hidden overflow-x-auto rounded-xl border border-border bg-background sm:block">
+      <div className="hidden overflow-x-auto rounded-xl border border-border bg-card sm:block">
         <table className="w-full border-collapse text-left text-sm">
           <thead>
             {table.getHeaderGroups().map((hg) => (
@@ -369,15 +403,33 @@ export function UsersPage() {
           </thead>
           <tbody className="divide-y divide-border">
             {usersQuery.isLoading ? (
-              <tr>
-                <td colSpan={columns.length} className="px-4 py-10 text-center text-muted-foreground">
-                  Loading operator directory…
-                </td>
-              </tr>
+              Array.from({ length: 4 }).map((_, idx) => (
+                <tr key={idx}>
+                  <td colSpan={columns.length} className="px-4 py-3">
+                    <Skeleton className="h-9 w-full rounded-md" />
+                  </td>
+                </tr>
+              ))
             ) : users.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="px-4 py-10 text-center text-muted-foreground">
-                  No user accounts found.
+                <td colSpan={columns.length} className="px-4 py-10">
+                  <Empty>
+                    <EmptyHeader>
+                      <EmptyMedia variant="icon">
+                        <Users className="size-5" />
+                      </EmptyMedia>
+                      <EmptyTitle>No user accounts found</EmptyTitle>
+                      <EmptyDescription>
+                        Add staff accounts to grant access to ESYCOD.
+                      </EmptyDescription>
+                    </EmptyHeader>
+                    <EmptyContent>
+                      <Button onClick={openCreate}>
+                        <Plus className="size-4" />
+                        Add User
+                      </Button>
+                    </EmptyContent>
+                  </Empty>
                 </td>
               </tr>
             ) : (
@@ -395,22 +447,19 @@ export function UsersPage() {
         </table>
       </div>
 
-      {/* Mobile Stacked Cards (< 640px, iPhone Duo 382px / 385px) */}
+      {/* Mobile Stacked Cards (< 640px) */}
       <div className="space-y-3 sm:hidden">
         {usersQuery.isLoading ? (
-          [1, 2].map((n) => (
-            <div
-              key={n}
-              className="h-44 animate-pulse rounded-xl border border-border bg-background"
-            />
-          ))
+          [1, 2].map((n) => <Skeleton key={n} className="h-44 w-full rounded-xl" />)
         ) : users.length === 0 ? (
-          <Card>
-            <CardContent className="flex flex-col items-center py-10 text-center">
-              <Users className="size-7 text-muted-foreground" />
-              <p className="mt-2 text-sm font-bold text-foreground">No users found</p>
-            </CardContent>
-          </Card>
+          <Empty className="border bg-card">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Users className="size-5" />
+              </EmptyMedia>
+              <EmptyTitle>No users found</EmptyTitle>
+            </EmptyHeader>
+          </Empty>
         ) : (
           users.map((u) => {
             const locked = isUserLocked(u) || u.failedLoginAttempts > 0;
@@ -427,8 +476,8 @@ export function UsersPage() {
                         {u.email}
                       </p>
                     </div>
-                    <Badge variant={u.isActive ? 'success' : 'secondary'}>
-                      {u.isActive ? 'Active' : 'Disabled'}
+                    <Badge variant={u.isActive ? "success" : "secondary"}>
+                      {u.isActive ? "Active" : "Disabled"}
                     </Badge>
                   </div>
 
@@ -485,27 +534,24 @@ export function UsersPage() {
 
       {/* Create / Edit User Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editing ? `Edit User — ${editing.displayName}` : 'Provision New User'}
+              {editing ? `Edit User — ${editing.displayName}` : "Add New User"}
             </DialogTitle>
             <DialogDescription>
-              Configure Layer-1 Group &amp; Department alongside Layer-2 regulatory capability
-              permissions.
+              Assign a role, department, and any extra approval or printing permissions.
             </DialogDescription>
           </DialogHeader>
 
           {formError && (
-            <div
-              role="alert"
-              className="mt-4 rounded-lg border border-destructive/30 bg-destructive-soft px-3.5 py-2.5 text-xs text-destructive"
-            >
-              {formError}
-            </div>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" aria-hidden="true" />
+              <AlertDescription>{formError}</AlertDescription>
+            </Alert>
           )}
 
-          <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="user-name">Full Name *</Label>
@@ -531,41 +577,49 @@ export function UsersPage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="user-group">User Group (Layer 1) *</Label>
-                <NativeSelect
-                  id="user-group"
+                <Label htmlFor="user-group">Role *</Label>
+                <Select
                   value={form.groupId}
-                  onChange={(e) => setForm({ ...form, groupId: e.target.value })}
-                  required
+                  onValueChange={(val) => setForm({ ...form, groupId: val })}
                 >
-                  <option value="">Select group…</option>
-                  {(groupsQuery.data ?? []).map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.name} ({g.code})
-                    </option>
-                  ))}
-                </NativeSelect>
+                  <SelectTrigger id="user-group" className="w-full">
+                    <SelectValue placeholder="Select role…" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(groupsQuery.data ?? []).map((g) => (
+                      <SelectItem key={g.id} value={String(g.id)}>
+                        {g.name} ({g.code})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-1.5">
                 <Label htmlFor="user-dept">Department</Label>
-                <NativeSelect
-                  id="user-dept"
-                  value={form.departmentId}
-                  onChange={(e) => setForm({ ...form, departmentId: e.target.value })}
+                <Select
+                  value={form.departmentId || NONE_DEPT}
+                  onValueChange={(val) =>
+                    setForm({ ...form, departmentId: val === NONE_DEPT ? "" : val })
+                  }
                 >
-                  <option value="">No department</option>
-                  {(departmentsQuery.data ?? []).map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name}
-                    </option>
-                  ))}
-                </NativeSelect>
+                  <SelectTrigger id="user-dept" className="w-full">
+                    <SelectValue placeholder="No department" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NONE_DEPT}>No department</SelectItem>
+                    {(departmentsQuery.data ?? []).map((d) => (
+                      <SelectItem key={d.id} value={String(d.id)}>
+                        {d.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-1.5">
                 <Label htmlFor="user-password">
-                  {editing ? 'Reset Password (optional)' : 'Initial Password *'}
+                  {editing ? "Reset Password (optional)" : "Initial Password *"}
                 </Label>
                 <Input
                   id="user-password"
@@ -573,7 +627,7 @@ export function UsersPage() {
                   autoComplete="new-password"
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  placeholder={editing ? 'Leave blank to keep current' : 'Minimum 8 characters'}
+                  placeholder={editing ? "Leave blank to keep current" : "Minimum 8 characters"}
                   required={!editing}
                 />
               </div>
@@ -590,10 +644,10 @@ export function UsersPage() {
               </div>
             </div>
 
-            {/* Layer-2 Capability Toggles */}
+            {/* Special Permissions */}
             <div className="space-y-2.5 pt-2">
               <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Layer-2 Capability Permissions
+                Special Permissions
               </p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {CAPABILITIES.map((cap) => (
@@ -601,11 +655,11 @@ export function UsersPage() {
                     key={cap.key}
                     className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-border bg-surface px-3.5 py-2 transition-colors hover:border-primary/40"
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={form[cap.key]}
-                      onChange={(e) => setForm({ ...form, [cap.key]: e.target.checked })}
-                      className="size-4 accent-primary"
+                      onCheckedChange={(checked) =>
+                        setForm({ ...form, [cap.key]: checked === true })
+                      }
                     />
                     <span className="text-sm font-medium text-foreground">{cap.label}</span>
                   </label>
@@ -614,14 +668,14 @@ export function UsersPage() {
             </div>
 
             <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-border bg-background px-3.5 py-2">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={form.isActive}
-                onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
-                className="size-4 accent-primary"
+                onCheckedChange={(checked) =>
+                  setForm({ ...form, isActive: checked === true })
+                }
               />
               <span className="text-sm font-semibold text-foreground">
-                Account enabled (allow sign-in)
+                Account active (allow sign-in)
               </span>
             </label>
 
@@ -630,7 +684,7 @@ export function UsersPage() {
                 Cancel
               </Button>
               <Button type="submit" disabled={isSaving}>
-                {isSaving ? 'Saving…' : editing ? 'Save User' : 'Create User'}
+                {isSaving ? "Saving…" : editing ? "Save User" : "Add User"}
               </Button>
             </DialogFooter>
           </form>

@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { AlertTriangle, KeyRound, ShieldCheck } from 'lucide-react';
+import { AlertCircle, AlertTriangle, KeyRound, ShieldCheck } from 'lucide-react';
 import { ApiError } from '../../lib/api';
 import type { ESignaturePayload } from '../../lib/types';
 import { useCurrentUser } from '../auth/authQueries';
-import { Badge } from '../../components/ui/badge';
-import { Button } from '../../components/ui/button';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
@@ -12,10 +13,10 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '../../components/ui/dialog';
-import { Input } from '../../components/ui/input';
-import { Label } from '../../components/ui/label';
-import { Textarea } from '../../components/ui/textarea';
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 
 export type ESignatureActionType = 'submit-qa' | 'approve' | 'scrap' | 'reprint';
 
@@ -115,14 +116,14 @@ export function ESignatureModal({
     setErrorTitle(null);
 
     if (!password.trim()) {
-      setErrorTitle('Authentication Required');
-      setErrorMessage('Re-enter your account password to execute this electronic signature.');
+      setErrorTitle('Password Required');
+      setErrorMessage('Re-enter your account password to sign this action.');
       return;
     }
 
     if (config.reasonRequired && !reason.trim()) {
-      setErrorTitle('Justification Required');
-      setErrorMessage('A written reason is mandatory before scrapping a batch.');
+      setErrorTitle('Reason Required');
+      setErrorMessage('Enter a written reason before continuing.');
       return;
     }
 
@@ -173,9 +174,9 @@ export function ESignatureModal({
         </DialogHeader>
 
         {/* Legal Attestation Block */}
-        <div className="mt-4 rounded-xl border border-border bg-surface p-3.5 text-xs leading-relaxed">
+        <div className="mt-2 rounded-xl border border-border bg-surface p-3.5 text-xs leading-relaxed">
           <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-            Signature Meaning (Immutable Record)
+            Signature Statement (Permanent Record)
           </p>
           <p className="mt-1 font-medium text-foreground">{config.meaning}</p>
           {user && (
@@ -188,18 +189,15 @@ export function ESignatureModal({
           )}
         </div>
 
-        {/* RFC 9457 Error Banner */}
         {errorMessage && (
-          <div
-            role="alert"
-            className="mt-3 rounded-xl border border-destructive/30 bg-destructive-soft px-3.5 py-2.5 text-xs text-destructive"
-          >
-            {errorTitle && <p className="font-bold">{errorTitle}</p>}
-            <p className="mt-0.5 leading-relaxed">{errorMessage}</p>
-          </div>
+          <Alert variant="destructive" className="mt-2">
+            <AlertCircle className="size-4" />
+            {errorTitle && <AlertTitle>{errorTitle}</AlertTitle>}
+            <AlertDescription>{errorMessage}</AlertDescription>
+          </Alert>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+        <form onSubmit={handleSubmit} className="mt-2 space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="esig-password" className="flex items-center gap-1.5">
               <KeyRound className="size-3.5 text-primary" aria-hidden="true" />

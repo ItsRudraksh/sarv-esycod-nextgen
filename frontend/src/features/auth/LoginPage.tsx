@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { useNavigate } from '@tanstack/react-router';
+import { useState, type FormEvent } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import {
   AlertCircle,
   Eye,
@@ -7,13 +7,20 @@ import {
   FlaskConical,
   Lock,
   ShieldCheck,
-} from 'lucide-react';
-import { ApiError } from '../../lib/api';
-import { Button } from '../../components/ui/button';
-import { Input } from '../../components/ui/input';
-import { Label } from '../../components/ui/label';
-import { Badge } from '../../components/ui/badge';
-import { useLogin } from './authQueries';
+} from "lucide-react";
+import { ApiError } from "../../lib/api";
+import { ThemeToggle } from "../../components/ThemeToggle";
+import { Alert, AlertDescription, AlertTitle } from "../../components/ui/alert";
+import { Badge } from "../../components/ui/badge";
+import { Button } from "../../components/ui/button";
+import { Input } from "../../components/ui/input";
+import { Label } from "../../components/ui/label";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "../../components/ui/tooltip";
+import { useLogin } from "./authQueries";
 
 interface DevPersona {
   label: string;
@@ -22,37 +29,37 @@ interface DevPersona {
   password: string;
 }
 
-const DEV_PASSWORD = 'SarvDev@2026!';
+const DEV_PASSWORD = "SarvDev@2026!";
 
 const DEV_PERSONAS: DevPersona[] = [
   {
-    label: 'IT Support Admin',
-    role: 'ADMIN · IT Support',
-    email: 'itsupport@sarvbiolabs.com',
+    label: "IT Support Admin",
+    role: "Admin · IT Support",
+    email: "itsupport@sarvbiolabs.com",
     password: DEV_PASSWORD,
   },
   {
-    label: 'QA Manager',
-    role: 'MANAGER · Quality',
-    email: 'qa@sarvbiolabs.com',
+    label: "QA Manager",
+    role: "Manager · Quality",
+    email: "qa@sarvbiolabs.com",
     password: DEV_PASSWORD,
   },
   {
-    label: 'Works Manager',
-    role: 'MANAGER · Production',
-    email: 'works@sarvbiolabs.com',
+    label: "Works Manager",
+    role: "Manager · Production",
+    email: "works@sarvbiolabs.com",
     password: DEV_PASSWORD,
   },
   {
-    label: 'Production Operator',
-    role: 'EMPLOYEE · Production',
-    email: 'production@sarvbiolabs.com',
+    label: "Production Operator",
+    role: "Operator · Production",
+    email: "production@sarvbiolabs.com",
     password: DEV_PASSWORD,
   },
   {
-    label: 'Dispatch Viewer',
-    role: 'VIEW_ONLY · Dispatch',
-    email: 'dispatch@sarvbiolabs.com',
+    label: "Dispatch Viewer",
+    role: "View Only · Dispatch",
+    email: "dispatch@sarvbiolabs.com",
     password: DEV_PASSWORD,
   },
 ];
@@ -61,8 +68,8 @@ export function LoginPage() {
   const navigate = useNavigate();
   const loginMutation = useLogin();
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -71,7 +78,7 @@ export function LoginPage() {
     (loginMutation.error instanceof ApiError
       ? loginMutation.error.detail
       : loginMutation.error
-        ? 'Unable to reach authentication server. Please verify connectivity.'
+        ? "Could not reach the sign-in service. Check your connection and try again."
         : null);
 
   const isLockedError =
@@ -84,15 +91,15 @@ export function LoginPage() {
 
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !password) {
-      setLocalError('Enter both your work email and password to sign in.');
+      setLocalError("Enter both your work email and password to sign in.");
       return;
     }
 
     try {
       await loginMutation.mutateAsync({ email: trimmedEmail, password });
-      await navigate({ to: '/' });
+      await navigate({ to: "/" });
     } catch {
-      // Displayed in the inline error banner
+      // Displayed in the inline alert
     }
   }
 
@@ -104,7 +111,12 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-dvh w-full bg-surface safe-area-pad lg:grid lg:grid-cols-12">
+    <div className="relative min-h-dvh w-full bg-surface safe-area-pad lg:grid lg:grid-cols-12">
+      {/* Top-right Theme Switcher */}
+      <div className="absolute right-4 top-4 z-20">
+        <ThemeToggle />
+      </div>
+
       {/* Left Brand Heritage Panel (Desktop >= 1024px) */}
       <section className="relative hidden flex-col justify-between border-r border-border bg-background p-10 lg:col-span-6 lg:flex xl:col-span-5 xl:p-12">
         <div className="space-y-8">
@@ -117,7 +129,7 @@ export function LoginPage() {
                 Sarv Biolabs Private Limited
               </p>
               <p className="text-lg font-extrabold tracking-tight text-foreground">
-                ESYCOD NextGen
+                ESYCOD
               </p>
             </div>
           </div>
@@ -125,10 +137,10 @@ export function LoginPage() {
           <div className="space-y-4">
             <div className="h-1 w-12 rounded-full bg-sarv-cyan" aria-hidden="true" />
             <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-foreground">
-              Clinical-grade QR serialization &amp; batch control.
+              Track every batch and QR label with confidence.
             </h1>
             <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
-              Controlled master data, 2-layer RBAC, and 21 CFR Part 11 traceability for
+              Manage production batches, quality checks, and serialized container labels for
               Phytochemicals, Active Pharmaceutical Ingredients, and Oncology Intermediates.
             </p>
           </div>
@@ -142,16 +154,16 @@ export function LoginPage() {
             <div className="rounded-xl border border-border bg-surface p-4">
               <p className="text-xs font-semibold text-muted-foreground">Corporate Office</p>
               <p className="mt-1 text-sm font-bold text-foreground">Panchkula, HR</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">Quality &amp; Regulatory Ops</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">Quality &amp; Regulatory</p>
             </div>
           </div>
 
           <div className="space-y-2.5">
             <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Regulatory Credentials
+              Certifications
             </p>
             <div className="flex flex-wrap gap-2">
-              <Badge variant="cyan">WHO-GMP Certified</Badge>
+              <Badge variant="cyan">WHO-GMP</Badge>
               <Badge variant="outline">Council of Europe CEP</Badge>
               <Badge variant="outline">US DMF</Badge>
               <Badge variant="outline">ISO Quality Systems</Badge>
@@ -165,7 +177,7 @@ export function LoginPage() {
             <span>GSTIN: 02AAICS6960Q1ZQ</span>
           </div>
           <p className="font-mono-tabular text-[11px]">
-            Label Control Format: F/QA/058/02-02 · 21 CFR Part 11 Enforced
+            Label Control Format: F/QA/058/02-02 · 21 CFR Part 11 Compliant
           </p>
         </div>
       </section>
@@ -184,7 +196,7 @@ export function LoginPage() {
                   Sarv Biolabs Private Limited
                 </p>
                 <h1 className="truncate text-lg font-extrabold tracking-tight text-foreground">
-                  ESYCOD NextGen
+                  ESYCOD
                 </h1>
               </div>
             </div>
@@ -195,42 +207,37 @@ export function LoginPage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-border bg-background p-6 shadow-xs sm:p-8">
+          <div className="rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-8">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2 text-xs font-semibold text-primary">
                 <ShieldCheck className="size-4" aria-hidden="true" />
-                <span>Authenticated Operator Session</span>
+                <span>Secure Staff Sign-In</span>
               </div>
               <h2 className="text-2xl font-extrabold tracking-tight text-foreground">
                 Sign in to ESYCOD
               </h2>
               <p className="text-sm text-muted-foreground">
-                Use your Sarv Biolabs work email and password to access the workbench.
+                Enter your Sarv Biolabs work email and password.
               </p>
             </div>
 
             {errorMessage && (
-              <div
-                role="alert"
-                className="mt-5 flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive-soft px-4 py-3 text-sm text-destructive"
-              >
+              <Alert variant="destructive" className="mt-5">
                 {isLockedError ? (
-                  <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                  <Lock className="size-4" aria-hidden="true" />
                 ) : (
-                  <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                  <AlertCircle className="size-4" aria-hidden="true" />
                 )}
-                <div className="min-w-0 space-y-0.5">
-                  <p className="font-semibold">
-                    {isLockedError ? 'Account Temporarily Locked' : 'Sign-in Failed'}
-                  </p>
-                  <p className="text-xs leading-relaxed text-destructive/90">{errorMessage}</p>
-                </div>
-              </div>
+                <AlertTitle>
+                  {isLockedError ? "Account temporarily locked" : "Sign-in failed"}
+                </AlertTitle>
+                <AlertDescription>{errorMessage}</AlertDescription>
+              </Alert>
             )}
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
               <div className="space-y-1.5">
-                <Label htmlFor="login-email">Work Email</Label>
+                <Label htmlFor="login-email">Work email</Label>
                 <Input
                   id="login-email"
                   type="email"
@@ -248,23 +255,30 @@ export function LoginPage() {
                 <div className="relative">
                   <Input
                     id="login-password"
-                    type={showPassword ? 'text' : 'password'}
+                    type={showPassword ? "text" : "password"}
                     autoComplete="current-password"
                     placeholder="Enter your password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     disabled={loginMutation.isPending}
-                    className="pr-12"
+                    className="pr-11"
                     required
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-0 top-0 inline-flex size-11 items-center justify-center rounded-r-lg text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                  </button>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        className="absolute right-0 top-0 inline-flex h-9 w-10 items-center justify-center rounded-r-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                      >
+                        {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent side="top">
+                      {showPassword ? "Hide password" : "Show password"}
+                    </TooltipContent>
+                  </Tooltip>
                 </div>
               </div>
 
@@ -273,25 +287,25 @@ export function LoginPage() {
                 className="mt-2 w-full"
                 disabled={loginMutation.isPending}
               >
-                {loginMutation.isPending ? 'Verifying credentials…' : 'Sign In'}
+                {loginMutation.isPending ? "Signing in…" : "Sign in"}
               </Button>
             </form>
 
             <p className="mt-5 text-xs leading-relaxed text-muted-foreground">
-              Sessions automatically lock after{' '}
+              Sessions lock automatically after{" "}
               <span className="font-mono-tabular font-semibold text-foreground">15 min</span> of
-              inactivity and lock accounts after{' '}
-              <span className="font-mono-tabular font-semibold text-foreground">5</span> consecutive
-              failed attempts.
+              inactivity. Accounts lock after{" "}
+              <span className="font-mono-tabular font-semibold text-foreground">5</span> failed
+              attempts.
             </p>
           </div>
 
           {/* Dev-only quick-fill persona bar */}
           {import.meta.env.DEV && (
-            <div className="rounded-xl border border-dashed border-sarv-cyan/50 bg-background p-4">
+            <div className="rounded-xl border border-dashed border-sarv-cyan/50 bg-card p-4">
               <div className="mb-2.5 flex items-center justify-between gap-2">
                 <p className="text-xs font-bold uppercase tracking-wider text-primary">
-                  Dev Mode Quick-Fill Personas
+                  Quick-fill test accounts
                 </p>
                 <Badge variant="cyan" className="text-[10px]">
                   DEV ONLY

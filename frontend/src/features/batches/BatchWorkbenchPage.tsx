@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
-  AlertTriangle,
+  AlertCircle,
   ArrowLeft,
   Layers,
   Lock,
@@ -21,14 +21,28 @@ import {
 } from '../../lib/types';
 import { cn } from '../../lib/utils';
 import { useProducts, useUoms } from '../master-data/masterDataQueries';
-import { Badge } from '../../components/ui/badge';
-import { Button } from '../../components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
-import { Checkbox } from '../../components/ui/checkbox';
-import { Input } from '../../components/ui/input';
-import { Label } from '../../components/ui/label';
-import { Select } from '../../components/ui/select';
-import { Textarea } from '../../components/ui/textarea';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { useBatchDetail, useSaveBatch } from './batchQueries';
 
 interface ContainerRowDraft {
@@ -68,6 +82,8 @@ interface BatchFormState {
   outerLabel: boolean;
   remarks: string;
 }
+
+const NONE_VALUE = '__none__';
 
 const batchHeaderSchema = z.object({
   productId: z.string().min(1, 'Select an approved product.'),
@@ -180,7 +196,6 @@ export function BatchWorkbenchPage() {
   const [hydratedId, setHydratedId] = useState<number | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
-  // Assign default UOM to initial empty container row once UOMs load in create mode
   useEffect(() => {
     if (isEditMode || !defaultUomId) return;
     setContainers((prev) =>
@@ -188,7 +203,6 @@ export function BatchWorkbenchPage() {
     );
   }, [defaultUomId, isEditMode]);
 
-  // Hydrate form when editing an existing batch
   useEffect(() => {
     const detail = detailQuery.data;
     if (!isEditMode || !detail || hydratedId === detail.id) return;
@@ -247,7 +261,6 @@ export function BatchWorkbenchPage() {
   const isLocked = Boolean(isEditMode && detailQuery.data && detailQuery.data.status >= 3);
   const precision = Math.min(4, Math.max(1, form.uomPrecision));
 
-  // Virtualized container list
   const scrollParentRef = useRef<HTMLDivElement | null>(null);
   const rowVirtualizer = useVirtualizer({
     count: containers.length,
@@ -427,11 +440,11 @@ export function BatchWorkbenchPage() {
           <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
             {isEditMode
               ? `Edit Batch${detailQuery.data ? ` — ${detailQuery.data.batchNo}` : ''}`
-              : 'Create Production Batch'}
+              : 'New Production Batch'}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Enter controlled batch metadata and container weights. Net weights recalculate live to
-            the selected UOM precision.
+            Enter batch details and container weights. Net weights calculate automatically using
+            your chosen decimal precision.
           </p>
         </div>
 
@@ -447,31 +460,23 @@ export function BatchWorkbenchPage() {
 
       {/* Read-Only Lock Banner if status >= 3 */}
       {isLocked && detailQuery.data && (
-        <div
-          role="status"
-          className="flex items-start gap-3 rounded-xl border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-foreground"
-        >
-          <Lock className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden="true" />
-          <div>
-            <p className="font-bold">Read-Only Regulatory Lock</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Batch <span className="font-mono-tabular font-semibold">{detailQuery.data.batchNo}</span>{' '}
-              is currently <strong>{BATCH_STATUS_META[detailQuery.data.status].label}</strong>.
-              Editing batch metadata or containers is prohibited once QA approval has been signed
-              (HTTP 409 enforced by server).
-            </p>
-          </div>
-        </div>
+        <Alert className="border-warning/40 bg-warning-soft text-foreground">
+          <Lock className="size-4 text-warning" />
+          <AlertTitle>Read-only after QA approval</AlertTitle>
+          <AlertDescription>
+            Batch <span className="font-mono-tabular font-semibold">{detailQuery.data.batchNo}</span>{' '}
+            is <strong>{BATCH_STATUS_META[detailQuery.data.status].label}</strong>. Once QA
+            approval is signed, batch details and container weights cannot be modified.
+          </AlertDescription>
+        </Alert>
       )}
 
       {formError && (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive-soft px-4 py-3 text-sm text-destructive"
-        >
-          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <span>{formError}</span>
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertTitle>Please check your entries</AlertTitle>
+          <AlertDescription>{formError}</AlertDescription>
+        </Alert>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -480,39 +485,47 @@ export function BatchWorkbenchPage() {
           <CardHeader>
             <CardTitle>Batch &amp; Formulation Details</CardTitle>
             <CardDescription>
-              Select a QA-approved product and configure balance calibration &amp; decimal
-              precision.
+              Choose a QA-approved product and set balance calibration and decimal precision.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="batch-product">Product (QA Approved) *</Label>
               <Select
-                id="batch-product"
-                value={form.productId}
+                value={form.productId || NONE_VALUE}
                 disabled={isLocked}
-                onChange={(e) => handleProductChange(e.target.value)}
-                required
+                onValueChange={(val) => handleProductChange(val === NONE_VALUE ? '' : val)}
               >
-                <option value="">Select approved product…</option>
-                {approvedProducts.length > 0 && (
-                  <optgroup label="QA Approved Products">
-                    {approvedProducts.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.code} — {p.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-                {unapprovedProducts.length > 0 && (
-                  <optgroup label="Pending QA Approval">
-                    {unapprovedProducts.map((p) => (
-                      <option key={p.id} value={p.id} disabled={approvedProducts.length > 0}>
-                        {p.code} — {p.name} (Pending QA)
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
+                <SelectTrigger id="batch-product" className="w-full">
+                  <SelectValue placeholder="Select approved product…" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NONE_VALUE}>Select approved product…</SelectItem>
+                  {approvedProducts.length > 0 && (
+                    <SelectGroup>
+                      <SelectLabel>QA Approved Products</SelectLabel>
+                      {approvedProducts.map((p) => (
+                        <SelectItem key={p.id} value={String(p.id)}>
+                          {p.code} — {p.name}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  )}
+                  {unapprovedProducts.length > 0 && (
+                    <SelectGroup>
+                      <SelectLabel>Pending QA Approval</SelectLabel>
+                      {unapprovedProducts.map((p) => (
+                        <SelectItem
+                          key={p.id}
+                          value={String(p.id)}
+                          disabled={approvedProducts.length > 0}
+                        >
+                          {p.code} — {p.name} (Pending QA)
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  )}
+                </SelectContent>
               </Select>
             </div>
 
@@ -534,7 +547,7 @@ export function BatchWorkbenchPage() {
                 <Checkbox
                   checked={form.isLot}
                   disabled={isLocked}
-                  onChange={(e) => setForm({ ...form, isLot: e.target.checked })}
+                  onCheckedChange={(checked) => setForm({ ...form, isLot: checked === true })}
                 />
                 <span>Treat as Lot No.</span>
               </label>
@@ -619,19 +632,23 @@ export function BatchWorkbenchPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="batch-precision">UOM Precision (1–4 dp) *</Label>
+              <Label htmlFor="batch-precision">Weight Precision (1–4 dp) *</Label>
               <Select
-                id="batch-precision"
                 value={String(form.uomPrecision)}
                 disabled={isLocked}
-                onChange={(e) =>
-                  setForm({ ...form, uomPrecision: Number(e.target.value) || 3 })
+                onValueChange={(val) =>
+                  setForm({ ...form, uomPrecision: Number(val) || 3 })
                 }
               >
-                <option value="1">1 decimal place (0.0)</option>
-                <option value="2">2 decimal places (0.00)</option>
-                <option value="3">3 decimal places (0.000)</option>
-                <option value="4">4 decimal places (0.0000)</option>
+                <SelectTrigger id="batch-precision" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1">1 decimal place (0.0)</SelectItem>
+                  <SelectItem value="2">2 decimal places (0.00)</SelectItem>
+                  <SelectItem value="3">3 decimal places (0.000)</SelectItem>
+                  <SelectItem value="4">4 decimal places (0.0000)</SelectItem>
+                </SelectContent>
               </Select>
             </div>
 
@@ -689,7 +706,9 @@ export function BatchWorkbenchPage() {
                 <Checkbox
                   checked={form.controlledRoom}
                   disabled={isLocked}
-                  onChange={(e) => setForm({ ...form, controlledRoom: e.target.checked })}
+                  onCheckedChange={(checked) =>
+                    setForm({ ...form, controlledRoom: checked === true })
+                  }
                 />
                 <span>Controlled Room Temperature (CRT)</span>
               </label>
@@ -698,7 +717,9 @@ export function BatchWorkbenchPage() {
                 <Checkbox
                   checked={form.specimenCopy}
                   disabled={isLocked}
-                  onChange={(e) => setForm({ ...form, specimenCopy: e.target.checked })}
+                  onCheckedChange={(checked) =>
+                    setForm({ ...form, specimenCopy: checked === true })
+                  }
                 />
                 <span>Specimen Copy</span>
               </label>
@@ -707,7 +728,9 @@ export function BatchWorkbenchPage() {
                 <Checkbox
                   checked={form.outerLabel}
                   disabled={isLocked}
-                  onChange={(e) => setForm({ ...form, outerLabel: e.target.checked })}
+                  onCheckedChange={(checked) =>
+                    setForm({ ...form, outerLabel: checked === true })
+                  }
                 />
                 <span>Outer Label Required</span>
               </label>
@@ -727,16 +750,16 @@ export function BatchWorkbenchPage() {
           </CardContent>
         </Card>
 
-        {/* Section 2: Virtualized Container Weight Grid */}
+        {/* Section 2: Container Weight Grid */}
         <Card>
           <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle className="flex items-center gap-2">
                 <Layers className="size-4 text-primary" aria-hidden="true" />
-                <span>Containers &amp; Weight Grid ({containers.length})</span>
+                <span>Containers &amp; Weights ({containers.length})</span>
               </CardTitle>
               <CardDescription>
-                Virtualized high-throughput container entry. Net Weight = Gross − Tare formatted to{' '}
+                Net Weight = Gross − Tare, rounded to{' '}
                 <span className="font-mono-tabular font-semibold text-foreground">
                   {precision}
                 </span>{' '}
@@ -746,15 +769,20 @@ export function BatchWorkbenchPage() {
 
             {!isLocked && (
               <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => addContainers(10)}
-                >
-                  <Plus className="size-3.5" />
-                  Add 10 Containers
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => addContainers(10)}
+                    >
+                      <Plus className="size-3.5" />
+                      Add 10
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Append 10 numbered container rows at once</TooltipContent>
+                </Tooltip>
                 <Button
                   type="button"
                   variant="subtle"
@@ -810,7 +838,7 @@ export function BatchWorkbenchPage() {
                       }}
                       className="pb-2.5"
                     >
-                      <div className="rounded-xl border border-border bg-background p-3 shadow-2xs">
+                      <div className="rounded-xl border border-border bg-card p-3 shadow-2xs">
                         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
                           <div className="flex items-center gap-2">
                             <span className="font-mono-tabular text-xs font-bold text-primary">
@@ -872,21 +900,24 @@ export function BatchWorkbenchPage() {
                               Container Type *
                             </Label>
                             <Select
-                              id={`cnt-type-${row.uid}`}
-                              className="min-h-10 text-xs"
                               value={String(row.containerType)}
                               disabled={isLocked}
-                              onChange={(e) =>
+                              onValueChange={(val) =>
                                 updateContainer(row.uid, {
-                                  containerType: Number(e.target.value) as ContainerTypeCode,
+                                  containerType: Number(val) as ContainerTypeCode,
                                 })
                               }
                             >
-                              {([1, 2, 3, 4, 5, 6] as ContainerTypeCode[]).map((code) => (
-                                <option key={code} value={code}>
-                                  {code} — {CONTAINER_TYPE_LABELS[code]}
-                                </option>
-                              ))}
+                              <SelectTrigger id={`cnt-type-${row.uid}`} className="min-h-10 w-full text-xs">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {([1, 2, 3, 4, 5, 6] as ContainerTypeCode[]).map((code) => (
+                                  <SelectItem key={code} value={String(code)}>
+                                    {code} — {CONTAINER_TYPE_LABELS[code]}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
                             </Select>
                           </div>
 
@@ -898,21 +929,25 @@ export function BatchWorkbenchPage() {
                               UOM *
                             </Label>
                             <Select
-                              id={`cnt-uom-${row.uid}`}
-                              className="min-h-10 text-xs"
-                              value={row.uomId}
+                              value={row.uomId || NONE_VALUE}
                               disabled={isLocked}
-                              onChange={(e) =>
-                                updateContainer(row.uid, { uomId: e.target.value })
+                              onValueChange={(val) =>
+                                updateContainer(row.uid, {
+                                  uomId: val === NONE_VALUE ? '' : val,
+                                })
                               }
-                              required
                             >
-                              <option value="">Select…</option>
-                              {(uomsQuery.data ?? []).map((u) => (
-                                <option key={u.id} value={u.id}>
-                                  {u.code}
-                                </option>
-                              ))}
+                              <SelectTrigger id={`cnt-uom-${row.uid}`} className="min-h-10 w-full text-xs">
+                                <SelectValue placeholder="Select…" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value={NONE_VALUE}>Select…</SelectItem>
+                                {(uomsQuery.data ?? []).map((u) => (
+                                  <SelectItem key={u.id} value={String(u.id)}>
+                                    {u.code}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
                             </Select>
                           </div>
 
@@ -982,7 +1017,6 @@ export function BatchWorkbenchPage() {
                             />
                           </div>
 
-                          {/* Bag Details Row */}
                           <div className="space-y-1 lg:col-span-2">
                             <Label
                               htmlFor={`cnt-inner-${row.uid}`}
@@ -1061,8 +1095,8 @@ export function BatchWorkbenchPage() {
               {saveBatch.isPending
                 ? 'Saving Batch…'
                 : isEditMode
-                  ? 'Save Batch Changes'
-                  : 'Create Batch & Generate SSCCs'}
+                  ? 'Save Changes'
+                  : 'Create Batch'}
             </Button>
           )}
         </div>

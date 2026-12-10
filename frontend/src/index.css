@@ -1,5 +1,100 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --radius: 0.625rem;
+
+  /* Sarv Biolabs Clinical Light Palette (OKLCH) */
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.208 0.042 265.755);
+
+  --surface: oklch(0.984 0.003 247.858);
+  --surface-subtle: oklch(0.968 0.007 247.896);
+
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.208 0.042 265.755);
+
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.208 0.042 265.755);
+
+  /* Accessible Deep Clinical Cyan (#0077A8) for WCAG AA buttons/links */
+  --primary: oklch(0.535 0.128 231.8);
+  --primary-hover: oklch(0.47 0.12 232.5);
+  --primary-foreground: oklch(1 0 0);
+
+  /* Signature Sarv Cyan (#01AFEF) for brand accents & indicators */
+  --sarv-cyan: oklch(0.715 0.155 228.5);
+  --sarv-cyan-soft: oklch(0.955 0.025 225);
+
+  --secondary: oklch(0.968 0.007 247.896);
+  --secondary-foreground: oklch(0.208 0.042 265.755);
+
+  --muted: oklch(0.968 0.007 247.896);
+  --muted-foreground: oklch(0.446 0.043 257.281);
+
+  --accent: oklch(0.955 0.018 232);
+  --accent-foreground: oklch(0.208 0.042 265.755);
+
+  --border: oklch(0.905 0.013 255.5);
+  --input: oklch(0.869 0.022 252.894);
+  --ring: oklch(0.535 0.128 231.8);
+
+  /* Clinical Semantic States */
+  --success: oklch(0.527 0.145 155.5);
+  --success-soft: oklch(0.955 0.035 155.5);
+  --warning: oklch(0.62 0.155 68);
+  --warning-soft: oklch(0.965 0.04 82);
+  --destructive: oklch(0.555 0.21 27.3);
+  --destructive-soft: oklch(0.965 0.025 22);
+  --destructive-foreground: oklch(1 0 0);
+}
+
+.dark {
+  /* Sarv Biolabs Clinical Dark Palette (OKLCH — Deep Slate-Navy, zero pure black) */
+  --background: oklch(0.145 0.016 258);
+  --foreground: oklch(0.962 0.008 248);
+
+  --surface: oklch(0.185 0.018 256);
+  --surface-subtle: oklch(0.225 0.02 255);
+
+  --card: oklch(0.185 0.018 256);
+  --card-foreground: oklch(0.962 0.008 248);
+
+  --popover: oklch(0.205 0.02 256);
+  --popover-foreground: oklch(0.962 0.008 248);
+
+  /* Luminous Clinical Cyan for Dark Mode (WCAG AA on dark surfaces) */
+  --primary: oklch(0.69 0.145 226);
+  --primary-hover: oklch(0.745 0.14 225);
+  --primary-foreground: oklch(0.145 0.02 255);
+
+  --sarv-cyan: oklch(0.75 0.15 225);
+  --sarv-cyan-soft: oklch(0.245 0.045 232);
+
+  --secondary: oklch(0.245 0.022 255);
+  --secondary-foreground: oklch(0.95 0.01 248);
+
+  --muted: oklch(0.235 0.02 255);
+  --muted-foreground: oklch(0.71 0.022 252);
+
+  --accent: oklch(0.265 0.035 236);
+  --accent-foreground: oklch(0.962 0.008 248);
+
+  --border: oklch(0.295 0.022 255);
+  --input: oklch(0.32 0.024 255);
+  --ring: oklch(0.69 0.145 226);
+
+  /* Clinical Semantic States (Dark Mode) */
+  --success: oklch(0.72 0.155 155);
+  --success-soft: oklch(0.25 0.055 155);
+  --warning: oklch(0.78 0.145 78);
+  --warning-soft: oklch(0.27 0.055 74);
+  --destructive: oklch(0.67 0.195 25);
+  --destructive-soft: oklch(0.26 0.065 24);
+  --destructive-foreground: oklch(0.985 0.005 250);
+}
+
 @theme inline {
   --font-sans:
     "Manrope", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
@@ -8,48 +103,63 @@
     "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
     monospace;
 
-  /* Sarv Biolabs Clinical Light Palette (OKLCH) */
-  --color-background: oklch(1 0 0);
-  --color-surface: oklch(0.984 0.003 247.858);
-  --color-surface-subtle: oklch(0.968 0.007 247.896);
-  --color-foreground: oklch(0.208 0.042 265.755);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
 
-  /* Accessible Deep Clinical Cyan (#0077A8) for WCAG AA buttons/links */
-  --color-primary: oklch(0.535 0.128 231.8);
-  --color-primary-hover: oklch(0.47 0.12 232.5);
-  --color-primary-foreground: oklch(1 0 0);
-
-  /* Signature Sarv Cyan (#01AFEF) for brand accents & indicators */
-  --color-sarv-cyan: oklch(0.715 0.155 228.5);
-  --color-sarv-cyan-soft: oklch(0.955 0.025 225);
-
-  /* Clinical Neutral Scale */
-  --color-muted: oklch(0.968 0.007 247.896);
-  --color-muted-foreground: oklch(0.446 0.043 257.281);
-  --color-border: oklch(0.905 0.013 255.5);
-  --color-input: oklch(0.869 0.022 252.894);
-  --color-ring: oklch(0.535 0.128 231.8);
-
-  /* Clinical Semantic States */
-  --color-success: oklch(0.527 0.145 155.5);
-  --color-success-soft: oklch(0.955 0.035 155.5);
-  --color-warning: oklch(0.62 0.155 68);
-  --color-warning-soft: oklch(0.965 0.04 82);
-  --color-destructive: oklch(0.555 0.21 27.3);
-  --color-destructive-soft: oklch(0.965 0.025 22);
-  --color-destructive-foreground: oklch(1 0 0);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-sarv-cyan: var(--sarv-cyan);
+  --color-sarv-cyan-soft: var(--sarv-cyan-soft);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-destructive: var(--destructive);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-foreground: var(--destructive-foreground);
 }
 
 @layer base {
+  * {
+    border-color: var(--border);
+  }
+
   html {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
+    background-color: var(--background);
+    color: var(--foreground);
+    color-scheme: light;
     -webkit-text-size-adjust: 100%;
+  }
+
+  html.dark {
+    color-scheme: dark;
   }
 
   body {
     min-height: 100dvh;
     overflow-x: clip;
+    background-color: var(--background);
+    color: var(--foreground);
   }
 
   button:not(:disabled),
@@ -58,7 +168,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-ring);
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 }
@@ -102,9 +212,9 @@
 
 /* Live In-Browser E2E Test Runner DOM Spotlight */
 .e2e-spotlight {
-  outline: 3px solid var(--color-sarv-cyan) !important;
+  outline: 3px solid var(--sarv-cyan) !important;
   outline-offset: 4px;
   border-radius: 0.75rem;
-  box-shadow: 0 0 0 6px color-mix(in oklch, var(--color-sarv-cyan) 22%, transparent);
+  box-shadow: 0 0 0 6px color-mix(in oklch, var(--sarv-cyan) 22%, transparent);
   transition: outline 0.2s ease, box-shadow 0.2s ease;
 }

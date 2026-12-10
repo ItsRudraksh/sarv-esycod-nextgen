@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
+  AlertCircle,
   ArrowUpRight,
   Building2,
   CheckCircle2,
@@ -29,62 +30,76 @@ import { useCurrentUser } from '../auth/authQueries';
 import { useLiveTestRunner } from '../live-tester/LiveTestRunnerContext';
 import type { PhaseNumber } from '../live-tester/phaseSuites';
 import { useBatches, useChecklists } from '../batches/batchQueries';
-import { Badge } from '../../components/ui/badge';
-import { Button } from '../../components/ui/button';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '../../components/ui/card';
+} from '@/components/ui/card';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 
 export const dashboardKeys = {
   summary: ['dashboard', 'summary'] as const,
 };
 
-interface PhaseItem {
+interface CapabilityItem {
   phaseNumber: number;
-  phase: string;
+  label: string;
   title: string;
   scope: string;
   status: 'active' | 'queued';
 }
 
-const ROADMAP_PHASES: PhaseItem[] = [
+const SYSTEM_CAPABILITIES: CapabilityItem[] = [
   {
     phaseNumber: 1,
-    phase: 'Phase 1',
-    title: 'Identity, RBAC & Master Data',
-    scope: 'Session CSRF auth, 2-layer RBAC, idle lock, manufacturers, catalog & products.',
+    label: 'Access & Catalog',
+    title: 'Users, Roles & Master Data',
+    scope: 'Session sign-in, role permissions, auto-lock, manufacturers, catalog, and products.',
     status: 'active',
   },
   {
     phaseNumber: 2,
-    phase: 'Phase 2',
-    title: 'Batch Workflow & 21 CFR Part 11',
-    scope: '5-state batch lifecycle, container weight grid, QA checklists & dual e-signatures.',
+    label: 'Production & QA',
+    title: 'Batch Workflow & E-Signatures',
+    scope: 'Five-stage batch tracking, container weights, QA checklists, and 21 CFR Part 11 sign-off.',
     status: 'active',
   },
   {
     phaseNumber: 3,
-    phase: 'Phase 3',
-    title: 'Ed25519 QR Engine & Print Center',
-    scope: '14-field signed QR codes, public /verify portal, PDF & Zebra ZPL audited prints.',
+    label: 'Labels & Verify',
+    title: 'Signed QR Codes & Print Center',
+    scope: 'Tamper-proof drum QR labels, public verification certificates, and controlled PDF/ZPL prints.',
     status: 'active',
   },
   {
     phaseNumber: 4,
-    phase: 'Phase 4',
-    title: 'Immutable Audit Trail & Analytics',
-    scope: 'Virtualized jOOQ audit explorer over 162k+ rows, Bento compliance KPIs & Ctrl+K search.',
+    label: 'Compliance',
+    title: 'Audit Trail & Quick Search',
+    scope: 'Permanent change history with field-level diffs, CSV export, and Ctrl+K quick jump.',
     status: 'active',
   },
   {
     phaseNumber: 5,
-    phase: 'Phase 5',
-    title: 'Hardening, ETL & Production Go-Live',
-    scope: 'Full iPhone Duo visual QA, OWASP audit, legacy migration & Caddy TLS deployment.',
+    label: 'Operations',
+    title: 'Security, Mobile & Installable App',
+    scope: 'Dark mode, responsive layouts, offline-ready app shell, and encrypted HTTPS delivery.',
     status: 'active',
   },
 ];
@@ -152,7 +167,7 @@ export function DashboardPage() {
 
   const batchQueueKpis = [
     {
-      label: 'For Production',
+      label: 'In Production',
       value: forProductionCount,
       status: 1 as BatchStatusCode,
       icon: FlaskConical,
@@ -164,7 +179,7 @@ export function DashboardPage() {
       value: forQaCount,
       status: 2 as BatchStatusCode,
       icon: Clock,
-      note: 'Pending GWQ & checklist sign-off',
+      note: 'Waiting for weight checks & sign-off',
       accent: 'text-warning',
     },
     {
@@ -172,7 +187,7 @@ export function DashboardPage() {
       value: approvedCount,
       status: 3 as BatchStatusCode,
       icon: ShieldCheck,
-      note: 'Signed under 21 CFR Part 11',
+      note: 'Cleared for label printing',
       accent: 'text-success',
     },
   ];
@@ -187,7 +202,7 @@ export function DashboardPage() {
       accent: 'text-primary',
     },
     {
-      label: 'QR Verifications (Matched / 24h)',
+      label: 'QR Scans (Verified / 24h)',
       value: summary?.totalMatchedVerifications ?? 0,
       sub:
         (summary?.totalFailedVerifications ?? 0) > 0
@@ -198,7 +213,7 @@ export function DashboardPage() {
       accent: 'text-success',
     },
     {
-      label: 'Controlled Prints & Reprints',
+      label: 'Labels Printed',
       value: summary?.totalPrintEvents ?? 0,
       sub: `${summary?.reprintEvents ?? 0} controlled reprint(s)`,
       icon: Printer,
@@ -206,9 +221,9 @@ export function DashboardPage() {
       accent: 'text-foreground',
     },
     {
-      label: '21 CFR Part 11 E-Signatures',
+      label: 'Electronic Signatures',
       value: summary?.totalElectronicSignatures ?? 0,
-      sub: 'Immutable QA & approval sign-offs',
+      sub: 'Permanent QA & reprint sign-offs',
       icon: FileSignature,
       to: canViewAudit ? ('/audit' as const) : undefined,
       accent: 'text-foreground',
@@ -221,28 +236,28 @@ export function DashboardPage() {
       value: summary?.batches ?? allBatches.length,
       to: '/batches' as const,
       icon: FlaskConical,
-      note: '5-state controlled workflow',
+      note: 'Across all workflow stages',
     },
     {
       label: 'QA Checklists',
       value: activeChecklistsCount,
       to: '/checklists' as const,
       icon: ClipboardCheck,
-      note: 'Active GMP inspection templates',
+      note: 'Active inspection templates',
     },
     {
       label: 'Products',
       value: summary?.products,
       to: '/products' as const,
       icon: Package,
-      note: 'Master formulations & UPICs',
+      note: 'Registered APIs & formulations',
     },
     {
       label: 'Manufacturers',
       value: summary?.manufacturers,
       to: '/manufacturers' as const,
       icon: Building2,
-      note: 'Registered GMP sites',
+      note: 'Licensed manufacturing sites',
     },
     {
       label: 'Categories',
@@ -256,21 +271,21 @@ export function DashboardPage() {
       value: summary?.productTypes,
       to: '/catalog' as const,
       icon: Tag,
-      note: 'Brand & dosage classifications',
+      note: 'Brand & dosage types',
     },
     {
-      label: 'UOMs',
+      label: 'Units (UOM)',
       value: summary?.uoms,
       to: '/catalog' as const,
       icon: Scale,
-      note: 'Controlled measurement units',
+      note: 'Standard measurement units',
     },
     {
       label: 'Users',
       value: summary?.users,
       to: user?.groupCode === 'ADMIN' ? ('/users' as const) : undefined,
       icon: Users,
-      note: 'Active & provisioned accounts',
+      note: 'Team accounts & roles',
     },
   ];
 
@@ -280,7 +295,7 @@ export function DashboardPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="cyan">Phase 5 Production Ready</Badge>
+            <Badge variant="cyan">21 CFR Part 11</Badge>
             <span className="font-mono-tabular text-xs text-muted-foreground">
               M/s Sarv Biolabs Private Limited
             </span>
@@ -289,8 +304,8 @@ export function DashboardPage() {
             Operations Overview
           </h1>
           <p className="text-sm text-muted-foreground">
-            Welcome back{user ? `, ${user.displayName}` : ''}. Monitor batch production queues, QA
-            approvals, 21 CFR Part 11 audit telemetry, and master data readiness.
+            Welcome back{user ? `, ${user.displayName}` : ''}. Track active batches, QA sign-offs,
+            label printing, and compliance activity.
           </p>
         </div>
 
@@ -319,16 +334,16 @@ export function DashboardPage() {
       </div>
 
       {isError && (
-        <div
-          role="alert"
-          className="rounded-xl border border-destructive/30 bg-destructive-soft px-4 py-3 text-sm text-destructive"
-        >
-          Unable to load dashboard summary metrics from the server. Check backend connectivity and
-          refresh.
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertTitle>Couldn&apos;t load dashboard metrics</AlertTitle>
+          <AlertDescription>
+            Check your connection to the server and refresh the page.
+          </AlertDescription>
+        </Alert>
       )}
 
-      {/* Phase 2 Batch Queue KPI Strip */}
+      {/* Batch Queue KPI Strip */}
       <section aria-label="Batch workflow queue metrics">
         <div className="grid grid-cols-1 gap-3.5 @sm/main:grid-cols-3">
           {batchQueueKpis.map((item) => {
@@ -340,7 +355,7 @@ export function DashboardPage() {
                 search={{ status: item.status }}
                 className="block rounded-xl focus-visible:outline-2 focus-visible:outline-ring"
               >
-                <Card className="h-full border-primary/20 bg-background transition-colors hover:border-primary/50">
+                <Card className="h-full border-primary/20 bg-card transition-colors hover:border-primary/50">
                   <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
                     <CardDescription className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                       {item.label}
@@ -352,7 +367,7 @@ export function DashboardPage() {
                   <CardContent className="space-y-1">
                     <div className="flex items-baseline justify-between gap-2">
                       {isLoading && batchesQuery.isLoading ? (
-                        <div className="h-8 w-16 animate-pulse rounded-md bg-surface-subtle" />
+                        <Skeleton className="h-8 w-16 rounded-md" />
                       ) : (
                         <p
                           className={`font-mono-tabular text-3xl font-bold tracking-tight ${item.accent}`}
@@ -371,27 +386,27 @@ export function DashboardPage() {
         </div>
       </section>
 
-      {/* Phase 4 Bento Compliance & Operations Intelligence */}
+      {/* Compliance & Operations Activity */}
       <section
-        aria-label="Compliance and audit telemetry"
+        aria-label="Compliance and audit activity"
         data-testid="bento-compliance-section"
         className="space-y-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-bold tracking-tight text-foreground">
-              Compliance &amp; Operations Intelligence
+              Compliance &amp; Activity
             </h2>
             <p className="text-xs text-muted-foreground">
-              Real-time jOOQ telemetry across immutable audit trails, Ed25519 verifications, and
-              21 CFR Part 11 signatures.
+              Live counts for audit entries, QR label verifications, controlled prints, and
+              electronic signatures.
             </p>
           </div>
           {canViewAudit && (
             <Button asChild size="sm" variant="outline" className="h-8 text-xs">
               <Link to="/audit">
                 <ScrollText className="size-3.5" aria-hidden="true" />
-                Explore Audit Trail
+                Open Audit Trail
               </Link>
             </Button>
           )}
@@ -401,7 +416,7 @@ export function DashboardPage() {
           {complianceKpis.map((item) => {
             const Icon = item.icon;
             const inner = (
-              <Card className="h-full border-border bg-background transition-colors hover:border-primary/40">
+              <Card className="h-full border-border bg-card transition-colors hover:border-primary/40">
                 <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
                   <CardDescription className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     {item.label}
@@ -413,7 +428,7 @@ export function DashboardPage() {
                 <CardContent className="space-y-1">
                   <div className="flex items-baseline justify-between gap-2">
                     {isLoading ? (
-                      <div className="h-8 w-16 animate-pulse rounded-md bg-surface-subtle" />
+                      <Skeleton className="h-8 w-16 rounded-md" />
                     ) : (
                       <p
                         className={`font-mono-tabular text-3xl font-bold tracking-tight ${item.accent}`}
@@ -444,14 +459,14 @@ export function DashboardPage() {
           })}
         </div>
 
-        {/* Bento Action Queue + Electronic Signatures Timeline */}
+        {/* Action Queue + Electronic Signatures Timeline */}
         <div className="grid grid-cols-1 gap-4 @3xl/main:grid-cols-12">
           <Card className="min-w-0 @3xl/main:col-span-6" data-testid="pending-qa-queue-card">
             <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-3">
               <div className="min-w-0">
-                <CardTitle className="text-base">Pending QA Action Queue</CardTitle>
+                <CardTitle className="text-base">Waiting for QA Review</CardTitle>
                 <CardDescription>
-                  Batches awaiting GWQ &amp; checklist sign-off (State 2).
+                  Batches ready for QA weight checks and checklist approval.
                 </CardDescription>
               </div>
               <Button asChild size="sm" variant="outline" className="h-8 shrink-0 text-xs">
@@ -463,9 +478,17 @@ export function DashboardPage() {
             </CardHeader>
             <CardContent className="space-y-2">
               {pendingQaItems.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-border bg-surface px-4 py-6 text-center text-xs text-muted-foreground">
-                  All batches have cleared QA review. No items currently awaiting sign-off.
-                </div>
+                <Empty className="py-6">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <CheckCircle2 className="size-5 text-success" aria-hidden="true" />
+                    </EmptyMedia>
+                    <EmptyTitle>All caught up</EmptyTitle>
+                    <EmptyDescription>
+                      No batches are waiting for QA sign-off right now.
+                    </EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
               ) : (
                 pendingQaItems.slice(0, 5).map((item) => (
                   <Link
@@ -506,7 +529,7 @@ export function DashboardPage() {
               <div className="min-w-0">
                 <CardTitle className="text-base">Recent Electronic Signatures</CardTitle>
                 <CardDescription>
-                  Latest 21 CFR Part 11 re-authenticated approvals &amp; prints.
+                  Latest password-verified approvals and controlled reprints.
                 </CardDescription>
               </div>
               {canViewAudit && (
@@ -520,10 +543,17 @@ export function DashboardPage() {
             </CardHeader>
             <CardContent className="space-y-2">
               {recentSignatures.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-border bg-surface px-4 py-6 text-center text-xs text-muted-foreground">
-                  No electronic signatures recorded yet. QA approvals and controlled reprints will
-                  appear here.
-                </div>
+                <Empty className="py-6">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <FileSignature className="size-5" aria-hidden="true" />
+                    </EmptyMedia>
+                    <EmptyTitle>No signatures yet</EmptyTitle>
+                    <EmptyDescription>
+                      QA approvals and controlled reprints will appear here as they happen.
+                    </EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
               ) : (
                 recentSignatures.slice(0, 5).map((sig) => (
                   <div
@@ -560,7 +590,7 @@ export function DashboardPage() {
           {kpiCards.map((item) => {
             const Icon = item.icon;
             const inner = (
-              <Card className="h-full transition-colors hover:border-primary/40">
+              <Card className="h-full bg-card transition-colors hover:border-primary/40">
                 <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
                   <CardDescription className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     {item.label}
@@ -572,7 +602,7 @@ export function DashboardPage() {
                 <CardContent className="space-y-1">
                   <div className="flex items-baseline justify-between gap-2">
                     {isLoading ? (
-                      <div className="h-8 w-16 animate-pulse rounded-md bg-surface-subtle" />
+                      <Skeleton className="h-8 w-16 rounded-md" />
                     ) : (
                       <p className="font-mono-tabular text-3xl font-bold tracking-tight text-foreground">
                         {item.value ?? 0}
@@ -602,13 +632,13 @@ export function DashboardPage() {
         </div>
       </section>
 
-      {/* Lower Bento Row: Quick Actions + Phase 1–5 Readiness */}
+      {/* Lower Row: Quick Actions + System Capabilities */}
       <div className="grid grid-cols-1 gap-5 @3xl/main:grid-cols-12">
         <Card className="@3xl/main:col-span-5">
           <CardHeader>
             <CardTitle>Quick Actions</CardTitle>
             <CardDescription>
-              Direct entry points into controlled Phase 1–5 modules.
+              Jump directly to common production, QA, and master data tasks.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2.5">
@@ -619,7 +649,7 @@ export function DashboardPage() {
               <div className="min-w-0">
                 <p className="text-sm font-bold text-foreground">Batch Queue &amp; QA Review</p>
                 <p className="truncate text-xs text-muted-foreground">
-                  Inspect GWQ tolerances, evaluate checklists &amp; execute e-signatures
+                  Check container weights, fill QA checklists, and sign off batches
                 </p>
               </div>
               <ArrowUpRight className="size-4 shrink-0 text-primary" />
@@ -631,9 +661,9 @@ export function DashboardPage() {
                 className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 transition-colors hover:border-primary/40 hover:bg-sarv-cyan-soft/40"
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-foreground">Immutable Audit Trail</p>
+                  <p className="text-sm font-bold text-foreground">Audit Trail</p>
                   <p className="truncate text-xs text-muted-foreground">
-                    Filter keyset-paginated events, inspect JSONB diffs &amp; export CSV
+                    Filter activity logs, inspect field changes, and export CSV reports
                   </p>
                 </div>
                 <ArrowUpRight className="size-4 shrink-0 text-primary" />
@@ -645,9 +675,9 @@ export function DashboardPage() {
               className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 transition-colors hover:border-primary/40 hover:bg-sarv-cyan-soft/40"
             >
               <div className="min-w-0">
-                <p className="text-sm font-bold text-foreground">QA Checklist Templates</p>
+                <p className="text-sm font-bold text-foreground">QA Checklists</p>
                 <p className="truncate text-xs text-muted-foreground">
-                  Manage Yes/No/NA, Dropdown, and Multi-Choice inspection items
+                  Configure Yes/No/NA, dropdown, and multi-choice inspection items
                 </p>
               </div>
               <ArrowUpRight className="size-4 shrink-0 text-primary" />
@@ -658,9 +688,9 @@ export function DashboardPage() {
               className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 transition-colors hover:border-primary/40 hover:bg-sarv-cyan-soft/40"
             >
               <div className="min-w-0">
-                <p className="text-sm font-bold text-foreground">Product Master &amp; UPICs</p>
+                <p className="text-sm font-bold text-foreground">Products &amp; UPICs</p>
                 <p className="truncate text-xs text-muted-foreground">
-                  Create products, verify 19-char UPICs, and approve formulations
+                  Manage product formulas, verify UPIC codes, and approve for production
                 </p>
               </div>
               <ArrowUpRight className="size-4 shrink-0 text-primary" />
@@ -673,7 +703,7 @@ export function DashboardPage() {
               <div className="min-w-0">
                 <p className="text-sm font-bold text-foreground">Manufacturers &amp; Sites</p>
                 <p className="truncate text-xs text-muted-foreground">
-                  Drug Licence, GSTIN, GS1 prefix &amp; controlled print format numbers
+                  Drug Licence, GSTIN, GS1 prefix, and label format numbers
                 </p>
               </div>
               <ArrowUpRight className="size-4 shrink-0 text-primary" />
@@ -685,9 +715,9 @@ export function DashboardPage() {
                 className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 transition-colors hover:border-primary/40 hover:bg-sarv-cyan-soft/40"
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-foreground">Users &amp; 2-Layer RBAC</p>
+                  <p className="text-sm font-bold text-foreground">Users &amp; Access</p>
                   <p className="truncate text-xs text-muted-foreground">
-                    Provision accounts, assign capability toggles &amp; unlock locked sessions
+                    Create team accounts, assign permissions, and unlock sessions
                   </p>
                 </div>
                 <ArrowUpRight className="size-4 shrink-0 text-primary" />
@@ -699,51 +729,63 @@ export function DashboardPage() {
         <Card className="min-w-0 overflow-hidden @3xl/main:col-span-7">
           <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
-              <CardTitle>Phase 1–5 Platform Readiness</CardTitle>
+              <CardTitle>Platform Capabilities</CardTitle>
               <CardDescription>
-                Incremental rollout status &amp; live in-browser E2E test runner (Phases 1–5).
+                Active compliance modules across production, QA, labeling, and audit tracking.
               </CardDescription>
             </div>
             {isDevMode && (
               <div className="flex flex-wrap items-center gap-2">
                 {user?.groupCode === 'ADMIN' && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="min-h-9 gap-1.5 text-xs"
-                    disabled={isRunning}
-                    onClick={async () => {
-                      try {
-                        const res = await apiFetch<{ counts?: Record<string, number> }>('/api/v1/dev/seed', {
-                          method: 'POST',
-                        });
-                        await queryClient.invalidateQueries();
-                        toast.success(
-                          `Dev data ready: ${res.counts?.products ?? 0} products, ${res.counts?.batches ?? 0} batches`,
-                        );
-                      } catch {
-                        toast.error('Failed to seed dev data (ensure backend runs with SPRING_PROFILES_ACTIVE=dev).');
-                      }
-                    }}
-                  >
-                    <Database className="size-3.5" aria-hidden="true" />
-                    Seed Dev Data
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="min-h-9 gap-1.5 text-xs"
+                        disabled={isRunning}
+                        onClick={async () => {
+                          try {
+                            const res = await apiFetch<{ counts?: Record<string, number> }>(
+                              '/api/v1/dev/seed',
+                              { method: 'POST' },
+                            );
+                            await queryClient.invalidateQueries();
+                            toast.success(
+                              `Sample data ready: ${res.counts?.products ?? 0} products, ${res.counts?.batches ?? 0} batches`,
+                            );
+                          } catch {
+                            toast.error(
+                              'Failed to seed sample data (ensure dev profile is active).',
+                            );
+                          }
+                        }}
+                      >
+                        <Database className="size-3.5" aria-hidden="true" />
+                        Seed Dev Data
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Populate sample records in local dev mode</TooltipContent>
+                  </Tooltip>
                 )}
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={recordEnabled ? 'destructive' : 'outline'}
-                  className="min-h-9 gap-1.5 text-xs"
-                  disabled={isRunning}
-                  onClick={() => setRecordEnabled(!recordEnabled)}
-                  aria-pressed={recordEnabled}
-                  title="Record this browser tab as .webm during the live test run"
-                >
-                  <Video className="size-3.5" aria-hidden="true" />
-                  {recordEnabled ? 'Rec On' : 'Record Tab'}
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={recordEnabled ? 'destructive' : 'outline'}
+                      className="min-h-9 gap-1.5 text-xs"
+                      disabled={isRunning}
+                      onClick={() => setRecordEnabled(!recordEnabled)}
+                      aria-pressed={recordEnabled}
+                    >
+                      <Video className="size-3.5" aria-hidden="true" />
+                      {recordEnabled ? 'Rec On' : 'Record Tab'}
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Record this browser tab as .webm during live tests</TooltipContent>
+                </Tooltip>
                 <Button
                   type="button"
                   size="sm"
@@ -752,33 +794,29 @@ export function DashboardPage() {
                   onClick={() => void runFullSuite()}
                 >
                   <Play className="size-3.5" aria-hidden="true" />
-                  Test Full (Ph 1–5)
+                  Run Live Tests
                 </Button>
               </div>
             )}
           </CardHeader>
           <CardContent className="space-y-3">
-            {ROADMAP_PHASES.map((item) => {
+            {SYSTEM_CAPABILITIES.map((item) => {
               const testable = isDevMode && item.status === 'active' && item.phaseNumber <= 5;
               const score = testable
                 ? phaseScores[item.phaseNumber as PhaseNumber]
                 : undefined;
               return (
                 <div
-                  key={item.phase}
+                  key={item.label}
                   className="flex items-start gap-3 rounded-xl border border-border bg-surface/60 px-3.5 py-3 sm:px-4"
                 >
                   <div className="mt-0.5 shrink-0">
-                    {item.status === 'active' ? (
-                      <CheckCircle2 className="size-4 text-success" aria-hidden="true" />
-                    ) : (
-                      <Clock className="size-4 text-muted-foreground" aria-hidden="true" />
-                    )}
+                    <CheckCircle2 className="size-4 text-success" aria-hidden="true" />
                   </div>
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono-tabular text-xs font-semibold text-primary">
-                        {item.phase}
+                        {item.label}
                       </span>
                       <span className="text-sm font-bold text-foreground">{item.title}</span>
                       <div className="ml-auto flex flex-wrap items-center gap-1.5">
@@ -790,11 +828,8 @@ export function DashboardPage() {
                             {score.passed}/{score.total} {score.failed === 0 ? 'Passed' : 'Failed'}
                           </Badge>
                         )}
-                        <Badge
-                          variant={item.status === 'active' ? 'success' : 'secondary'}
-                          className="text-[10px]"
-                        >
-                          {item.status === 'active' ? 'Live' : 'Queued'}
+                        <Badge variant="success" className="text-[10px]">
+                          Active
                         </Badge>
                         {testable && (
                           <Button
@@ -804,7 +839,7 @@ export function DashboardPage() {
                             className="h-7 gap-1 px-2.5 text-xs"
                             disabled={isRunning}
                             onClick={() => void runPhase(item.phaseNumber as PhaseNumber)}
-                            aria-label={`Test ${item.phase}`}
+                            aria-label={`Test ${item.title}`}
                           >
                             <Play className="size-3" aria-hidden="true" />
                             Test

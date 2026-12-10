@@ -18,6 +18,7 @@ const BREAKPOINTS = [
 interface AuditEntry {
   screen: string;
   route: string;
+  theme: 'light' | 'dark';
   breakpoint: string;
   width: number;
   height: number;
@@ -31,7 +32,7 @@ interface AuditEntry {
 test.describe('Phase 7 Full-App Visual Audit Screenshot Capture', () => {
   test.setTimeout(180_000);
 
-  test('capture all 14 screens across mobile, tablet, and desktop', async ({ browser, baseURL }) => {
+  test('capture all screens across mobile, tablet, desktop (plus dark mode)', async ({ browser, baseURL }) => {
     const origin = baseURL ?? 'http://localhost:5173';
     fs.mkdirSync(OUT_ROOT, { recursive: true });
     for (const bp of BREAKPOINTS) {
@@ -61,6 +62,7 @@ test.describe('Phase 7 Full-App Visual Audit Screenshot Capture', () => {
       manifest.push({
         screen: '01-login',
         route: '/login',
+        theme: 'light',
         breakpoint: bp.name,
         width: bp.width,
         height: bp.height,
@@ -83,7 +85,6 @@ test.describe('Phase 7 Full-App Visual Audit Screenshot Capture', () => {
     await page.waitForURL((url) => !url.pathname.includes('/login'), { timeout: 15_000 });
     await page.waitForLoadState('networkidle');
 
-    // Discover a live verified/approved batch and an SSCC from the running dev backend
     const discovered = await page.evaluate(async () => {
       let batchId = 1;
       let sscc = 'AAICS6960Q01N7L2P7I';
@@ -125,6 +126,7 @@ test.describe('Phase 7 Full-App Visual Audit Screenshot Capture', () => {
       { name: '14-not-found-404', route: '/this-route-does-not-exist' },
     ];
 
+    // Capture all 13 authenticated/public screens in light mode across mobile, tablet, desktop
     for (const bp of BREAKPOINTS) {
       await page.setViewportSize({ width: bp.width, height: bp.height });
       for (const s of screens) {
@@ -147,6 +149,7 @@ test.describe('Phase 7 Full-App Visual Audit Screenshot Capture', () => {
         manifest.push({
           screen: s.name,
           route: s.route,
+          theme: 'light',
           breakpoint: bp.name,
           width: bp.width,
           height: bp.height,
@@ -158,6 +161,45 @@ test.describe('Phase 7 Full-App Visual Audit Screenshot Capture', () => {
         });
 
         page.off('console', onConsole);
+      }
+    }
+
+    // 3. Capture Dark Mode samples (Dashboard, Batches, 404) across mobile & desktop
+    await page.evaluate(() => {
+      localStorage.setItem('theme', 'dark');
+      document.documentElement.classList.add('dark');
+    });
+    const darkScreens = [
+      { name: '15-dashboard-dark', route: '/' },
+      { name: '16-batches-dark', route: '/batches' },
+      { name: '17-not-found-dark', route: '/this-route-does-not-exist' },
+    ];
+    for (const bp of [BREAKPOINTS[0], BREAKPOINTS[2]]) {
+      await page.setViewportSize({ width: bp.width, height: bp.height });
+      for (const s of darkScreens) {
+        await page.goto(`${origin}${s.route}`, { waitUntil: 'networkidle' });
+        await page.evaluate(() => document.documentElement.classList.add('dark'));
+        await page.waitForTimeout(350);
+
+        const dims = await page.evaluate(() => ({
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+        }));
+        const relFile = `${bp.name}/${s.name}.png`;
+        await page.screenshot({ path: path.join(OUT_ROOT, relFile), fullPage: true });
+        manifest.push({
+          screen: s.name,
+          route: s.route,
+          theme: 'dark',
+          breakpoint: bp.name,
+          width: bp.width,
+          height: bp.height,
+          scrollWidth: dims.scrollWidth,
+          innerWidth: dims.innerWidth,
+          hasHorizontalOverflow: dims.scrollWidth > dims.innerWidth + 1,
+          consoleErrors: [],
+          file: relFile,
+        });
       }
     }
 

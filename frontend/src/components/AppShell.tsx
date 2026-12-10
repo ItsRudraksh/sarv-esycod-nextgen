@@ -1,5 +1,5 @@
-import { useState, type ComponentType } from 'react';
-import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
+import { useState, type ComponentType } from "react";
+import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Building2,
   ClipboardCheck,
@@ -14,14 +14,15 @@ import {
   ScrollText,
   Search,
   Users,
-} from 'lucide-react';
-import { Toaster, toast } from 'sonner';
-import { cn } from '../lib/utils';
-import { useCurrentUser, useLogout } from '../features/auth/authQueries';
-import { IdleLockModal } from '../features/auth/IdleLockModal';
-import { CommandPalette } from './command/CommandPalette';
-import { Badge } from './ui/badge';
-import { Button } from './ui/button';
+} from "lucide-react";
+import { toast } from "sonner";
+import { cn } from "../lib/utils";
+import { useCurrentUser, useLogout } from "../features/auth/authQueries";
+import { IdleLockModal } from "../features/auth/IdleLockModal";
+import { CommandPalette } from "./command/CommandPalette";
+import { ThemeToggle } from "./ThemeToggle";
+import { Badge } from "./ui/badge";
+import { Button } from "./ui/button";
 import {
   Sheet,
   SheetContent,
@@ -29,32 +30,37 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from './ui/sheet';
+} from "./ui/sheet";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "./ui/tooltip";
 
 interface NavItem {
   to:
-    | '/'
-    | '/batches'
-    | '/checklists'
-    | '/products'
-    | '/manufacturers'
-    | '/catalog'
-    | '/audit'
-    | '/users';
+    | "/"
+    | "/batches"
+    | "/checklists"
+    | "/products"
+    | "/manufacturers"
+    | "/catalog"
+    | "/audit"
+    | "/users";
   label: string;
   icon: ComponentType<{ className?: string }>;
   roles?: string[];
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/batches', label: 'Batches', icon: FlaskConical },
-  { to: '/checklists', label: 'QA Checklists', icon: ClipboardCheck },
-  { to: '/products', label: 'Products', icon: Package },
-  { to: '/manufacturers', label: 'Manufacturers', icon: Building2 },
-  { to: '/catalog', label: 'Catalog', icon: Layers },
-  { to: '/audit', label: 'Audit Trail', icon: ScrollText, roles: ['ADMIN', 'MANAGER'] },
-  { to: '/users', label: 'Users & RBAC', icon: Users, roles: ['ADMIN'] },
+  { to: "/", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/batches", label: "Batches", icon: FlaskConical },
+  { to: "/checklists", label: "QA Checklists", icon: ClipboardCheck },
+  { to: "/products", label: "Products", icon: Package },
+  { to: "/manufacturers", label: "Manufacturers", icon: Building2 },
+  { to: "/catalog", label: "Catalog", icon: Layers },
+  { to: "/audit", label: "Audit Trail", icon: ScrollText, roles: ["ADMIN", "MANAGER"] },
+  { to: "/users", label: "Users & Access", icon: Users, roles: ["ADMIN"] },
 ];
 
 export function AppShell() {
@@ -71,24 +77,24 @@ export function AppShell() {
     (item) => !item.roles || (user?.groupCode ? item.roles.includes(user.groupCode) : false),
   );
 
-  function isActivePath(target: NavItem['to']): boolean {
-    if (target === '/') return pathname === '/';
+  function isActivePath(target: NavItem["to"]): boolean {
+    if (target === "/") return pathname === "/";
     return pathname === target || pathname.startsWith(`${target}/`);
   }
 
   async function handleLogout() {
     try {
       await logoutMutation.mutateAsync();
-      toast.success('Signed out cleanly');
+      toast.success("Signed out");
     } finally {
       setMobileMenuOpen(false);
-      await navigate({ to: '/login' });
+      await navigate({ to: "/login" });
     }
   }
 
   return (
     <div className="flex min-h-dvh w-full flex-col bg-surface text-foreground sm:flex-row">
-      {/* Mobile Top Sticky Header (< 640px, including iPhone Duo 382px / 385px) */}
+      {/* Mobile Top Sticky Header (< 640px) */}
       <header className="sticky top-0 z-30 flex min-h-14 items-center justify-between gap-2 border-b border-border bg-background/95 px-3 backdrop-blur-xs safe-area-top sm:hidden">
         <div className="flex min-w-0 items-center gap-2">
           <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
@@ -103,14 +109,14 @@ export function AppShell() {
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="p-0">
-              <SheetHeader>
+              <SheetHeader className="border-b border-border">
                 <div className="flex items-center gap-2.5">
                   <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
                     <FlaskConical className="size-4" aria-hidden="true" />
                   </div>
                   <div>
-                    <SheetTitle>ESYCOD NextGen</SheetTitle>
-                    <SheetDescription>Sarv Biolabs Clinical Suite</SheetDescription>
+                    <SheetTitle>ESYCOD</SheetTitle>
+                    <SheetDescription>Sarv Biolabs</SheetDescription>
                   </div>
                 </div>
               </SheetHeader>
@@ -125,10 +131,10 @@ export function AppShell() {
                       to={item.to}
                       onClick={() => setMobileMenuOpen(false)}
                       className={cn(
-                        'relative flex min-h-11 items-center gap-3 rounded-lg px-3.5 text-sm font-semibold transition-colors',
+                        "relative flex min-h-11 items-center gap-3 rounded-lg px-3.5 text-sm font-semibold transition-colors",
                         active
-                          ? 'bg-sarv-cyan-soft text-primary'
-                          : 'text-muted-foreground hover:bg-surface-subtle hover:text-foreground',
+                          ? "bg-sarv-cyan-soft text-primary"
+                          : "text-muted-foreground hover:bg-surface-subtle hover:text-foreground",
                       )}
                     >
                       {active && (
@@ -184,33 +190,38 @@ export function AppShell() {
           </Link>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            onClick={() => setCommandOpen(true)}
-            aria-label="Open global search"
-            data-testid="mobile-search-trigger"
-            className="size-9 border-border bg-surface text-muted-foreground hover:text-foreground"
-          >
-            <Search className="size-4" aria-hidden="true" />
-          </Button>
+        <div className="flex shrink-0 items-center gap-1">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                onClick={() => setCommandOpen(true)}
+                aria-label="Open quick search"
+                data-testid="mobile-search-trigger"
+              >
+                <Search className="size-4" aria-hidden="true" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Quick search (Ctrl+K)</TooltipContent>
+          </Tooltip>
+          <ThemeToggle />
           {user && (
-            <Badge variant="cyan" className="max-w-28 truncate">
+            <Badge variant="cyan" className="max-w-24 truncate">
               {user.groupName}
             </Badge>
           )}
         </div>
       </header>
 
-      {/* Tablet Compact Icon Rail (640px–1023px, 64px) & Desktop Collapsible Sidebar (>= 1024px) */}
+      {/* Tablet Icon Rail (640px-1023px) & Desktop Collapsible Sidebar (>= 1024px) */}
       <aside
         aria-label="Primary sidebar"
         className={cn(
-          'sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-background transition-[width] duration-200 sm:flex',
-          'w-16',
-          desktopCollapsed ? 'lg:w-16' : 'lg:w-64',
+          "sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-background transition-[width] duration-200 sm:flex",
+          "w-16",
+          desktopCollapsed ? "lg:w-16" : "lg:w-64",
         )}
       >
         {/* Brand Header */}
@@ -218,22 +229,21 @@ export function AppShell() {
           <Link
             to="/"
             className={cn(
-              'flex min-h-11 items-center gap-2.5 overflow-hidden',
-              desktopCollapsed ? 'lg:justify-center' : 'lg:px-1',
+              "flex min-h-11 items-center gap-2.5 overflow-hidden",
+              desktopCollapsed ? "lg:justify-center" : "lg:px-1",
             )}
-            title="ESYCOD NextGen — Sarv Biolabs"
           >
             <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
               <FlaskConical className="size-4" aria-hidden="true" />
             </div>
             <div
               className={cn(
-                'hidden min-w-0',
-                desktopCollapsed ? 'lg:hidden' : 'lg:block',
+                "hidden min-w-0",
+                desktopCollapsed ? "lg:hidden" : "lg:block",
               )}
             >
               <p className="truncate text-sm font-extrabold tracking-tight text-foreground">
-                ESYCOD NextGen
+                ESYCOD
               </p>
               <p className="truncate text-[11px] font-medium text-muted-foreground">
                 Sarv Biolabs
@@ -241,68 +251,96 @@ export function AppShell() {
             </div>
           </Link>
 
-          <button
-            type="button"
-            onClick={() => setDesktopCollapsed((prev) => !prev)}
+          <div
             className={cn(
-              'hidden size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground lg:inline-flex',
-              desktopCollapsed && 'lg:hidden',
+              "hidden items-center gap-0.5 lg:flex",
+              desktopCollapsed && "lg:hidden",
             )}
-            aria-label="Collapse sidebar"
-            title="Collapse sidebar"
           >
-            <PanelLeftClose className="size-4" />
-          </button>
+            <ThemeToggle />
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => setDesktopCollapsed((prev) => !prev)}
+                  aria-label="Collapse sidebar"
+                >
+                  <PanelLeftClose className="size-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="right">Collapse sidebar</TooltipContent>
+            </Tooltip>
+          </div>
         </div>
 
-        {/* Expand button when collapsed on desktop */}
-        {desktopCollapsed && (
-          <div className="hidden justify-center border-b border-border py-2 lg:flex">
-            <button
-              type="button"
-              onClick={() => setDesktopCollapsed(false)}
-              className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground"
-              aria-label="Expand sidebar"
-              title="Expand sidebar"
-            >
-              <PanelLeftOpen className="size-4" />
-            </button>
-          </div>
-        )}
+        {/* Expand + Theme controls when collapsed on desktop or tablet rail */}
+        <div
+          className={cn(
+            "flex flex-col items-center gap-1 border-b border-border py-2",
+            !desktopCollapsed && "lg:hidden",
+          )}
+        >
+          {desktopCollapsed && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => setDesktopCollapsed(false)}
+                  aria-label="Expand sidebar"
+                  className="hidden lg:inline-flex"
+                >
+                  <PanelLeftOpen className="size-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="right">Expand sidebar</TooltipContent>
+            </Tooltip>
+          )}
+          <ThemeToggle />
+        </div>
 
         {/* Global Search Trigger (Ctrl+K) */}
         <div className="border-b border-border p-2">
-          <button
-            type="button"
-            onClick={() => setCommandOpen(true)}
-            title="Search batches, SSCCs & actions (Ctrl+K)"
-            aria-label="Open global search (Ctrl+K)"
-            data-testid="sidebar-search-trigger"
-            className={cn(
-              'flex min-h-10 w-full items-center justify-center rounded-lg border border-border bg-surface text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:bg-sarv-cyan-soft/40 hover:text-foreground',
-              !desktopCollapsed && 'lg:justify-between lg:px-3',
-            )}
-          >
-            <span className="flex items-center gap-2">
-              <Search className="size-4 shrink-0 text-primary" aria-hidden="true" />
-              <span
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                onClick={() => setCommandOpen(true)}
+                aria-label="Open quick search (Ctrl+K)"
+                data-testid="sidebar-search-trigger"
                 className={cn(
-                  'hidden truncate',
-                  desktopCollapsed ? 'lg:hidden' : 'lg:inline',
+                  "flex min-h-10 w-full items-center justify-center rounded-lg border border-border bg-surface text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:bg-sarv-cyan-soft/40 hover:text-foreground",
+                  !desktopCollapsed && "lg:justify-between lg:px-3",
                 )}
               >
-                Search…
-              </span>
-            </span>
-            <kbd
-              className={cn(
-                'hidden rounded border border-border bg-background px-1.5 py-0.5 font-mono-tabular text-[10px] font-semibold text-muted-foreground',
-                desktopCollapsed ? 'lg:hidden' : 'lg:inline-flex',
-              )}
-            >
-              Ctrl+K
-            </kbd>
-          </button>
+                <span className="flex items-center gap-2">
+                  <Search className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                  <span
+                    className={cn(
+                      "hidden truncate",
+                      desktopCollapsed ? "lg:hidden" : "lg:inline",
+                    )}
+                  >
+                    Quick search…
+                  </span>
+                </span>
+                <kbd
+                  className={cn(
+                    "hidden rounded border border-border bg-background px-1.5 py-0.5 font-mono-tabular text-[10px] font-semibold text-muted-foreground",
+                    desktopCollapsed ? "lg:hidden" : "lg:inline-flex",
+                  )}
+                >
+                  Ctrl+K
+                </kbd>
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="right">
+              Search batches, containers, or jump to any page (Ctrl+K)
+            </TooltipContent>
+          </Tooltip>
         </div>
 
         {/* Navigation Links */}
@@ -310,18 +348,17 @@ export function AppShell() {
           {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const active = isActivePath(item.to);
-            return (
+            const linkEl = (
               <Link
                 key={item.to}
                 to={item.to}
-                title={item.label}
                 aria-label={item.label}
                 className={cn(
-                  'relative flex min-h-11 items-center justify-center rounded-lg text-sm font-semibold transition-colors',
-                  !desktopCollapsed && 'lg:justify-start lg:gap-3 lg:px-3',
+                  "relative flex min-h-11 items-center justify-center rounded-lg text-sm font-semibold transition-colors",
+                  !desktopCollapsed && "lg:justify-start lg:gap-3 lg:px-3",
                   active
-                    ? 'bg-sarv-cyan-soft text-primary'
-                    : 'text-muted-foreground hover:bg-surface-subtle hover:text-foreground',
+                    ? "bg-sarv-cyan-soft text-primary"
+                    : "text-muted-foreground hover:bg-surface-subtle hover:text-foreground",
                 )}
               >
                 {active && (
@@ -333,13 +370,25 @@ export function AppShell() {
                 <Icon className="size-5 shrink-0" />
                 <span
                   className={cn(
-                    'hidden truncate',
-                    desktopCollapsed ? 'lg:hidden' : 'lg:inline',
+                    "hidden truncate",
+                    desktopCollapsed ? "lg:hidden" : "lg:inline",
                   )}
                 >
                   {item.label}
                 </span>
               </Link>
+            );
+
+            return (
+              <Tooltip key={item.to}>
+                <TooltipTrigger asChild>{linkEl}</TooltipTrigger>
+                <TooltipContent
+                  side="right"
+                  className={cn(!desktopCollapsed && "lg:hidden")}
+                >
+                  {item.label}
+                </TooltipContent>
+              </Tooltip>
             );
           })}
         </nav>
@@ -349,8 +398,8 @@ export function AppShell() {
           <div className="border-t border-border p-2">
             <div
               className={cn(
-                'mb-2 hidden rounded-lg border border-border bg-surface p-2.5',
-                desktopCollapsed ? 'lg:hidden' : 'lg:block',
+                "mb-2 hidden rounded-lg border border-border bg-surface p-2.5",
+                desktopCollapsed ? "lg:hidden" : "lg:block",
               )}
             >
               <p className="truncate text-xs font-bold text-foreground">{user.displayName}</p>
@@ -366,27 +415,36 @@ export function AppShell() {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={handleLogout}
-              disabled={logoutMutation.isPending}
-              title="Sign out"
-              aria-label="Sign out"
-              className={cn(
-                'flex min-h-11 w-full items-center justify-center rounded-lg text-sm font-semibold text-muted-foreground transition-colors hover:bg-destructive-soft hover:text-destructive',
-                !desktopCollapsed && 'lg:justify-start lg:gap-2.5 lg:px-3',
-              )}
-            >
-              <LogOut className="size-4 shrink-0" />
-              <span
-                className={cn(
-                  'hidden',
-                  desktopCollapsed ? 'lg:hidden' : 'lg:inline',
-                )}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  disabled={logoutMutation.isPending}
+                  aria-label="Sign out"
+                  className={cn(
+                    "flex min-h-11 w-full items-center justify-center rounded-lg text-sm font-semibold text-muted-foreground transition-colors hover:bg-destructive-soft hover:text-destructive",
+                    !desktopCollapsed && "lg:justify-start lg:gap-2.5 lg:px-3",
+                  )}
+                >
+                  <LogOut className="size-4 shrink-0" />
+                  <span
+                    className={cn(
+                      "hidden",
+                      desktopCollapsed ? "lg:hidden" : "lg:inline",
+                    )}
+                  >
+                    Sign out
+                  </span>
+                </button>
+              </TooltipTrigger>
+              <TooltipContent
+                side="right"
+                className={cn(!desktopCollapsed && "lg:hidden")}
               >
                 Sign out
-              </span>
-            </button>
+              </TooltipContent>
+            </Tooltip>
           </div>
         )}
       </aside>
@@ -400,7 +458,6 @@ export function AppShell() {
 
       <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} user={user} />
       {user && <IdleLockModal user={user} />}
-      <Toaster position="top-right" richColors closeButton />
     </div>
   );
 }

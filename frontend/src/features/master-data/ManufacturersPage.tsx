@@ -1,21 +1,22 @@
-import { useState } from 'react';
-import { useForm } from '@tanstack/react-form';
-import { Building2, Globe, Mail, MapPin, Pencil, Phone, Plus } from 'lucide-react';
-import { toast } from 'sonner';
-import { z } from 'zod';
-import { ApiError } from '../../lib/api';
-import type { Manufacturer, ManufacturerPayload } from '../../lib/types';
-import { useSaveShortcut } from '../../hooks/useSaveShortcut';
-import { Badge } from '../../components/ui/badge';
-import { Button } from '../../components/ui/button';
+import { useState } from "react";
+import { useForm } from "@tanstack/react-form";
+import { AlertCircle, Building2, Globe, Mail, MapPin, Pencil, Phone, Plus } from "lucide-react";
+import { toast } from "sonner";
+import { z } from "zod";
+import { ApiError } from "../../lib/api";
+import type { Manufacturer, ManufacturerPayload } from "../../lib/types";
+import { useSaveShortcut } from "../../hooks/useSaveShortcut";
+import { Alert, AlertDescription } from "../../components/ui/alert";
+import { Badge } from "../../components/ui/badge";
+import { Button } from "../../components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '../../components/ui/card';
-import { Checkbox } from '../../components/ui/checkbox';
+} from "../../components/ui/card";
+import { Checkbox } from "../../components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -23,13 +24,28 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '../../components/ui/dialog';
-import { Input, Textarea } from '../../components/ui/input';
-import { Label } from '../../components/ui/label';
-import { useManufacturers, useSaveManufacturer } from './masterDataQueries';
+} from "../../components/ui/dialog";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "../../components/ui/empty";
+import { Input } from "../../components/ui/input";
+import { Label } from "../../components/ui/label";
+import { Skeleton } from "../../components/ui/skeleton";
+import { Textarea } from "../../components/ui/textarea";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "../../components/ui/tooltip";
+import { useManufacturers, useSaveManufacturer } from "./masterDataQueries";
 
 const manufacturerSchema = z.object({
-  name: z.string().trim().min(2, 'Manufacturer name is required.'),
+  name: z.string().trim().min(2, "Manufacturer name is required."),
   drugLicenseNo: z.string().trim().optional(),
   gstNo: z.string().trim().optional(),
   gs1CompanyPrefix: z.string().trim().optional(),
@@ -41,7 +57,10 @@ const manufacturerSchema = z.object({
   email: z
     .string()
     .trim()
-    .refine((v) => v === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), 'Enter a valid email address.'),
+    .refine(
+      (v) => v === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),
+      "Enter a valid email address.",
+    ),
   website: z.string().trim().optional(),
   remarks: z.string().trim().optional(),
   isActive: z.boolean(),
@@ -64,18 +83,18 @@ interface FormState {
 }
 
 const EMPTY_FORM: FormState = {
-  name: '',
-  drugLicenseNo: '',
-  gstNo: '',
-  gs1CompanyPrefix: '',
-  labelFormatNo: '',
-  packingFormatNo: '',
-  checklistFormatNo: '',
-  address: '',
-  contactNo: '',
-  email: '',
-  website: '',
-  remarks: '',
+  name: "",
+  drugLicenseNo: "",
+  gstNo: "",
+  gs1CompanyPrefix: "",
+  labelFormatNo: "",
+  packingFormatNo: "",
+  checklistFormatNo: "",
+  address: "",
+  contactNo: "",
+  email: "",
+  website: "",
+  remarks: "",
   isActive: true,
 };
 
@@ -99,7 +118,7 @@ export function ManufacturersPage() {
 
       const parsed = manufacturerSchema.safeParse(value);
       if (!parsed.success) {
-        setFormError(parsed.error.issues[0]?.message ?? 'Please check required fields.');
+        setFormError(parsed.error.issues[0]?.message ?? "Please check required fields.");
         return;
       }
 
@@ -121,10 +140,10 @@ export function ManufacturersPage() {
 
       try {
         await saveMutation.mutateAsync({ id: editing?.id, payload });
-        toast.success(editing ? 'Manufacturer updated' : 'Manufacturer created');
+        toast.success(editing ? "Manufacturer updated" : "Manufacturer added");
         setDialogOpen(false);
       } catch (err) {
-        setFormError(err instanceof ApiError ? err.detail : 'Unable to save manufacturer.');
+        setFormError(err instanceof ApiError ? err.detail : "Could not save manufacturer.");
       }
     },
   });
@@ -144,17 +163,17 @@ export function ManufacturersPage() {
     setEditing(item);
     form.reset({
       name: item.name,
-      drugLicenseNo: item.drugLicenseNo ?? '',
-      gstNo: item.gstNo ?? '',
-      gs1CompanyPrefix: item.gs1CompanyPrefix ?? '',
-      labelFormatNo: item.labelFormatNo ?? '',
-      packingFormatNo: item.packingFormatNo ?? '',
-      checklistFormatNo: item.checklistFormatNo ?? '',
-      address: item.address ?? '',
-      contactNo: item.contactNo ?? '',
-      email: item.email ?? '',
-      website: item.website ?? '',
-      remarks: item.remarks ?? '',
+      drugLicenseNo: item.drugLicenseNo ?? "",
+      gstNo: item.gstNo ?? "",
+      gs1CompanyPrefix: item.gs1CompanyPrefix ?? "",
+      labelFormatNo: item.labelFormatNo ?? "",
+      packingFormatNo: item.packingFormatNo ?? "",
+      checklistFormatNo: item.checklistFormatNo ?? "",
+      address: item.address ?? "",
+      contactNo: item.contactNo ?? "",
+      email: item.email ?? "",
+      website: item.website ?? "",
+      remarks: item.remarks ?? "",
       isActive: item.isActive,
     });
     setFormError(null);
@@ -166,11 +185,10 @@ export function ManufacturersPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
-            Manufacturers &amp; Sites
+            Manufacturers
           </h1>
           <p className="text-sm text-muted-foreground">
-            Registered GMP manufacturing units, Drug Licences, GSTIN, and controlled label format
-            identifiers.
+            Manufacturing sites, drug licences, GST details, and label format numbers.
           </p>
         </div>
         <Button onClick={openCreate}>
@@ -180,37 +198,38 @@ export function ManufacturersPage() {
       </div>
 
       {isError && (
-        <div
-          role="alert"
-          className="rounded-xl border border-destructive/30 bg-destructive-soft px-4 py-3 text-sm text-destructive"
-        >
-          Failed to load manufacturers. Please try refreshing.
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" aria-hidden="true" />
+          <AlertDescription>
+            Could not load manufacturers. Refresh the page and try again.
+          </AlertDescription>
+        </Alert>
       )}
 
       {isLoading ? (
         <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
           {[1, 2].map((n) => (
-            <div
-              key={n}
-              className="h-56 animate-pulse rounded-xl border border-border bg-background"
-            />
+            <Skeleton key={n} className="h-56 w-full rounded-xl" />
           ))}
         </div>
       ) : manufacturers.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-            <Building2 className="size-8 text-muted-foreground" />
-            <p className="mt-3 text-sm font-bold text-foreground">No manufacturers configured</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Add M/s Sarv Biolabs or another manufacturing site to begin.
-            </p>
-            <Button onClick={openCreate} className="mt-4">
+        <Empty className="border bg-card">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Building2 className="size-5" />
+            </EmptyMedia>
+            <EmptyTitle>No manufacturers added</EmptyTitle>
+            <EmptyDescription>
+              Add M/s Sarv Biolabs or another manufacturing site to get started.
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button onClick={openCreate}>
               <Plus className="size-4" />
               Add Manufacturer
             </Button>
-          </CardContent>
-        </Card>
+          </EmptyContent>
+        </Empty>
       ) : (
         <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
           {manufacturers.map((site) => (
@@ -220,8 +239,8 @@ export function ManufacturersPage() {
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <CardTitle className="truncate">{site.name}</CardTitle>
-                      <Badge variant={site.isActive ? 'success' : 'secondary'}>
-                        {site.isActive ? 'Active' : 'Inactive'}
+                      <Badge variant={site.isActive ? "success" : "secondary"}>
+                        {site.isActive ? "Active" : "Inactive"}
                       </Badge>
                     </div>
                     {site.address && (
@@ -231,14 +250,19 @@ export function ManufacturersPage() {
                       </CardDescription>
                     )}
                   </div>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={() => openEdit(site)}
-                    aria-label={`Edit ${site.name}`}
-                  >
-                    <Pencil className="size-4" />
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="outline"
+                        size="icon-sm"
+                        onClick={() => openEdit(site)}
+                        aria-label={`Edit ${site.name}`}
+                      >
+                        <Pencil className="size-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Edit site details</TooltipContent>
+                  </Tooltip>
                 </div>
               </CardHeader>
 
@@ -247,25 +271,25 @@ export function ManufacturersPage() {
                   <div>
                     <dt className="text-muted-foreground">Drug Licence No.</dt>
                     <dd className="mt-0.5 font-mono-tabular font-semibold text-foreground">
-                      {site.drugLicenseNo || '—'}
+                      {site.drugLicenseNo || "—"}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-muted-foreground">GSTIN</dt>
                     <dd className="mt-0.5 font-mono-tabular font-semibold text-foreground">
-                      {site.gstNo || '—'}
+                      {site.gstNo || "—"}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-muted-foreground">GS1 Company Prefix</dt>
                     <dd className="mt-0.5 font-mono-tabular font-semibold text-foreground">
-                      {site.gs1CompanyPrefix || '—'}
+                      {site.gs1CompanyPrefix || "—"}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-muted-foreground">Label Format No.</dt>
                     <dd className="mt-0.5 font-mono-tabular font-semibold text-foreground">
-                      {site.labelFormatNo || '—'}
+                      {site.labelFormatNo || "—"}
                     </dd>
                   </div>
                   {(site.packingFormatNo || site.checklistFormatNo) && (
@@ -273,13 +297,13 @@ export function ManufacturersPage() {
                       <div>
                         <dt className="text-muted-foreground">Packing Format No.</dt>
                         <dd className="mt-0.5 font-mono-tabular font-semibold text-foreground">
-                          {site.packingFormatNo || '—'}
+                          {site.packingFormatNo || "—"}
                         </dd>
                       </div>
                       <div>
                         <dt className="text-muted-foreground">Checklist Format No.</dt>
                         <dd className="mt-0.5 font-mono-tabular font-semibold text-foreground">
-                          {site.checklistFormatNo || '—'}
+                          {site.checklistFormatNo || "—"}
                         </dd>
                       </div>
                     </>
@@ -318,23 +342,21 @@ export function ManufacturersPage() {
         </div>
       )}
 
-      {/* Create / Edit Manufacturer Dialog (TanStack Form + Ctrl+S) */}
+      {/* Create / Edit Manufacturer Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{editing ? 'Edit Manufacturer' : 'Add Manufacturer'}</DialogTitle>
+            <DialogTitle>{editing ? "Edit Manufacturer" : "Add Manufacturer"}</DialogTitle>
             <DialogDescription>
-              Maintain regulatory licences, GS1 prefixes, and document control format numbers. Press Ctrl+S to save.
+              Update site licences, GS1 prefix, and label format numbers. Press Ctrl+S to save.
             </DialogDescription>
           </DialogHeader>
 
           {formError && (
-            <div
-              role="alert"
-              className="mt-4 rounded-lg border border-destructive/30 bg-destructive-soft px-3.5 py-2.5 text-xs text-destructive"
-            >
-              {formError}
-            </div>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" aria-hidden="true" />
+              <AlertDescription>{formError}</AlertDescription>
+            </Alert>
           )}
 
           <form
@@ -343,7 +365,7 @@ export function ManufacturersPage() {
               e.stopPropagation();
               void form.handleSubmit();
             }}
-            className="mt-4 space-y-4"
+            className="space-y-4"
           >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <form.Field name="name">
@@ -509,7 +531,7 @@ export function ManufacturersPage() {
               <form.Field name="remarks">
                 {(field) => (
                   <div className="space-y-1.5 sm:col-span-2">
-                    <Label htmlFor="mfr-remarks">Remarks</Label>
+                    <Label htmlFor="mfr-remarks">Notes</Label>
                     <Textarea
                       id="mfr-remarks"
                       value={field.state.value}
@@ -542,7 +564,7 @@ export function ManufacturersPage() {
                 Cancel
               </Button>
               <Button type="submit" disabled={saveMutation.isPending}>
-                {saveMutation.isPending ? 'Saving…' : editing ? 'Save Changes' : 'Create Site'}
+                {saveMutation.isPending ? "Saving…" : editing ? "Save Changes" : "Add Site"}
               </Button>
             </DialogFooter>
           </form>
