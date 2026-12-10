@@ -2,6 +2,7 @@ import { useState, type ComponentType } from 'react';
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
 import {
   Building2,
+  ClipboardCheck,
   FlaskConical,
   Layers,
   LayoutDashboard,
@@ -28,7 +29,14 @@ import {
 } from './ui/sheet';
 
 interface NavItem {
-  to: '/' | '/products' | '/manufacturers' | '/catalog' | '/users';
+  to:
+    | '/'
+    | '/batches'
+    | '/checklists'
+    | '/products'
+    | '/manufacturers'
+    | '/catalog'
+    | '/users';
   label: string;
   icon: ComponentType<{ className?: string }>;
   adminOnly?: boolean;
@@ -36,6 +44,8 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/batches', label: 'Batches', icon: FlaskConical },
+  { to: '/checklists', label: 'QA Checklists', icon: ClipboardCheck },
   { to: '/products', label: 'Products', icon: Package },
   { to: '/manufacturers', label: 'Manufacturers', icon: Building2 },
   { to: '/catalog', label: 'Catalog', icon: Layers },

@@ -1,14 +1,18 @@
 package com.esycod.platform.org;
 
+import java.sql.Types;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.SqlParameterValue;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
 
 @Component
 @Profile("dev")
@@ -17,26 +21,43 @@ public class DevUserSeeder implements ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(DevUserSeeder.class);
     private static final String DEV_PASSWORD = "SarvDev@2026!";
 
+    private static final String UPSERT_CHECKLIST_SQL = """
+            INSERT INTO checklists (name, description, input_type, options, is_active)
+            VALUES (?, ?, ?, CAST(? AS jsonb), TRUE)
+            ON CONFLICT (name) DO NOTHING
+            """;
+
     private final UserAccountRepository userAccountRepository;
     private final UserGroupRepository userGroupRepository;
     private final DepartmentRepository departmentRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JdbcTemplate jdbcTemplate;
+    private final JsonMapper jsonMapper;
 
     public DevUserSeeder(
             UserAccountRepository userAccountRepository,
             UserGroupRepository userGroupRepository,
             DepartmentRepository departmentRepository,
-            PasswordEncoder passwordEncoder
+            PasswordEncoder passwordEncoder,
+            JdbcTemplate jdbcTemplate,
+            JsonMapper jsonMapper
     ) {
         this.userAccountRepository = userAccountRepository;
         this.userGroupRepository = userGroupRepository;
         this.departmentRepository = departmentRepository;
         this.passwordEncoder = passwordEncoder;
+        this.jdbcTemplate = jdbcTemplate;
+        this.jsonMapper = jsonMapper;
     }
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        seedDevUsers();
+        seedDefaultChecklists();
+    }
+
+    private void seedDevUsers() {
         if (userAccountRepository.count() > 0) {
             return;
         }
@@ -68,6 +89,50 @@ public class DevUserSeeder implements ApplicationRunner {
 
         userAccountRepository.saveAll(seedUsers);
         log.info("Seeded {} development Sarv Biolabs accounts.", seedUsers.size());
+    }
+
+    private void seedDefaultChecklists() {
+        insertChecklistIfAbsent(
+                "Container Integrity & Seal Verification",
+                "Verify physical container integrity, cleanliness, and tamper-evident seal placement.",
+                "YES_NO_NA",
+                null
+        );
+        insertChecklistIfAbsent(
+                "Weighing Balance Calibration Status",
+                "Verify that the weighing balance used for batch and QA verification is within calibration validity.",
+                "DROPDOWN",
+                List.of("Calibrated & Valid", "Due Within 7 Days", "Out of Calibration")
+        );
+        insertChecklistIfAbsent(
+                "Packaging & Label Pre-Check Items",
+                "Verify multi-layer packaging components and analytical reference details prior to QA release.",
+                "MULTI_CHOICE",
+                List.of(
+                        "Inner LDPE Bag Intact",
+                        "Middle Bag Sealed",
+                        "Outer Drum Clean",
+                        "Desiccant Verified",
+                        "AR Number Matched"
+                )
+        );
+        log.info("Ensured default Sarv Biolabs QA checklists are seeded.");
+    }
+
+    private void insertChecklistIfAbsent(
+            String name,
+            String description,
+            String inputType,
+            List<String> options
+    ) {
+        String optionsJson = options != null ? jsonMapper.writeValueAsString(options) : null;
+        jdbcTemplate.update(
+                UPSERT_CHECKLIST_SQL,
+                name,
+                description,
+                inputType,
+                new SqlParameterValue(Types.VARCHAR, optionsJson)
+        );
     }
 
     private UserGroup requireGroup(String code) {

@@ -4,17 +4,21 @@ import {
   ArrowUpRight,
   Building2,
   CheckCircle2,
+  ClipboardCheck,
   Clock,
   FlaskConical,
   Layers,
   Package,
+  Plus,
   Scale,
+  ShieldCheck,
   Tag,
   Users,
 } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
-import type { DashboardSummary } from '../../lib/types';
+import type { BatchStatusCode, DashboardSummary } from '../../lib/types';
 import { useCurrentUser } from '../auth/authQueries';
+import { useBatches, useChecklists } from '../batches/batchQueries';
 import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
 import {
@@ -47,7 +51,7 @@ const ROADMAP_PHASES: PhaseItem[] = [
     phase: 'Phase 2',
     title: 'Batch Workflow & 21 CFR Part 11',
     scope: '5-state batch lifecycle, container weight grid, QA checklists & dual e-signatures.',
-    status: 'queued',
+    status: 'active',
   },
   {
     phase: 'Phase 3',
@@ -75,8 +79,61 @@ export function DashboardPage() {
     queryKey: dashboardKeys.summary,
     queryFn: () => apiFetch<DashboardSummary>('/api/v1/dashboard/summary'),
   });
+  const batchesQuery = useBatches();
+  const checklistsQuery = useChecklists(true);
+
+  const allBatches = batchesQuery.data ?? [];
+  const countByStatus = (code: BatchStatusCode) =>
+    allBatches.filter((b) => b.status === code).length;
+
+  const forProductionCount = summary?.batchesForProduction ?? countByStatus(1);
+  const forQaCount = summary?.batchesForQa ?? countByStatus(2);
+  const approvedCount = summary?.batchesApproved ?? countByStatus(3);
+  const activeChecklistsCount =
+    summary?.activeChecklists ?? summary?.checklists ?? checklistsQuery.data?.length ?? 0;
+
+  const batchQueueKpis = [
+    {
+      label: 'For Production',
+      value: forProductionCount,
+      status: 1 as BatchStatusCode,
+      icon: FlaskConical,
+      note: 'Open for container entry',
+      accent: 'text-foreground',
+    },
+    {
+      label: 'Awaiting QA Review',
+      value: forQaCount,
+      status: 2 as BatchStatusCode,
+      icon: Clock,
+      note: 'Pending GWQ & checklist sign-off',
+      accent: 'text-warning',
+    },
+    {
+      label: 'QA Approved',
+      value: approvedCount,
+      status: 3 as BatchStatusCode,
+      icon: ShieldCheck,
+      note: 'Signed under 21 CFR Part 11',
+      accent: 'text-success',
+    },
+  ];
 
   const kpiCards = [
+    {
+      label: 'Total Batches',
+      value: summary?.batches ?? allBatches.length,
+      to: '/batches' as const,
+      icon: FlaskConical,
+      note: '5-state controlled workflow',
+    },
+    {
+      label: 'QA Checklists',
+      value: activeChecklistsCount,
+      to: '/checklists' as const,
+      icon: ClipboardCheck,
+      note: 'Active GMP inspection templates',
+    },
     {
       label: 'Products',
       value: summary?.products,
@@ -119,13 +176,6 @@ export function DashboardPage() {
       icon: Users,
       note: 'Active & provisioned accounts',
     },
-    {
-      label: 'Batches',
-      value: summary?.batches,
-      to: undefined,
-      icon: FlaskConical,
-      note: 'Activates in Phase 2',
-    },
   ];
 
   return (
@@ -134,7 +184,7 @@ export function DashboardPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="cyan">Phase 1 Active</Badge>
+            <Badge variant="cyan">Phase 2 Active</Badge>
             <span className="font-mono-tabular text-xs text-muted-foreground">
               M/s Sarv Biolabs Private Limited
             </span>
@@ -143,22 +193,22 @@ export function DashboardPage() {
             Operations Overview
           </h1>
           <p className="text-sm text-muted-foreground">
-            Welcome back{user ? `, ${user.displayName}` : ''}. Monitor master data readiness and
-            regulatory control status.
+            Welcome back{user ? `, ${user.displayName}` : ''}. Monitor batch production queues, QA
+            approvals, and master data readiness.
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
           <Button asChild>
-            <Link to="/products">
-              <Package className="size-4" />
-              Manage Products
+            <Link to="/batches/new">
+              <Plus className="size-4" />
+              New Batch
             </Link>
           </Button>
           <Button asChild variant="outline">
-            <Link to="/catalog">
-              <Layers className="size-4" />
-              Open Catalog
+            <Link to="/batches">
+              <FlaskConical className="size-4" />
+              Batch Queue
             </Link>
           </Button>
         </div>
@@ -174,7 +224,50 @@ export function DashboardPage() {
         </div>
       )}
 
-      {/* Bento KPI Grid */}
+      {/* Phase 2 Batch Queue KPI Strip */}
+      <section aria-label="Batch workflow queue metrics">
+        <div className="grid grid-cols-1 gap-3.5 @sm/main:grid-cols-3">
+          {batchQueueKpis.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.label}
+                to="/batches"
+                search={{ status: item.status }}
+                className="block rounded-xl focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <Card className="h-full border-primary/20 bg-background transition-colors hover:border-primary/50">
+                  <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
+                    <CardDescription className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      {item.label}
+                    </CardDescription>
+                    <div className="flex size-8 items-center justify-center rounded-lg bg-sarv-cyan-soft text-primary">
+                      <Icon className="size-4" aria-hidden="true" />
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      {isLoading && batchesQuery.isLoading ? (
+                        <div className="h-8 w-16 animate-pulse rounded-md bg-surface-subtle" />
+                      ) : (
+                        <p
+                          className={`font-mono-tabular text-3xl font-bold tracking-tight ${item.accent}`}
+                        >
+                          {item.value}
+                        </p>
+                      )}
+                      <ArrowUpRight className="size-4 text-muted-foreground" aria-hidden="true" />
+                    </div>
+                    <p className="text-xs text-muted-foreground">{item.note}</p>
+                  </CardContent>
+                </Card>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Master Data & Platform KPI Grid */}
       <section aria-label="Master data summary metrics">
         <div className="grid grid-cols-1 gap-3.5 @sm/main:grid-cols-2 @2xl/main:grid-cols-4">
           {kpiCards.map((item) => {
@@ -228,10 +321,36 @@ export function DashboardPage() {
           <CardHeader>
             <CardTitle>Quick Actions</CardTitle>
             <CardDescription>
-              Direct entry points into controlled Phase 1 master data modules.
+              Direct entry points into controlled Phase 1 &amp; Phase 2 modules.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2.5">
+            <Link
+              to="/batches"
+              className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 transition-colors hover:border-primary/40 hover:bg-sarv-cyan-soft/40"
+            >
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-foreground">Batch Queue &amp; QA Review</p>
+                <p className="truncate text-xs text-muted-foreground">
+                  Inspect GWQ tolerances, evaluate checklists &amp; execute e-signatures
+                </p>
+              </div>
+              <ArrowUpRight className="size-4 shrink-0 text-primary" />
+            </Link>
+
+            <Link
+              to="/checklists"
+              className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 transition-colors hover:border-primary/40 hover:bg-sarv-cyan-soft/40"
+            >
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-foreground">QA Checklist Templates</p>
+                <p className="truncate text-xs text-muted-foreground">
+                  Manage Yes/No/NA, Dropdown, and Multi-Choice inspection items
+                </p>
+              </div>
+              <ArrowUpRight className="size-4 shrink-0 text-primary" />
+            </Link>
+
             <Link
               to="/products"
               className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 transition-colors hover:border-primary/40 hover:bg-sarv-cyan-soft/40"
@@ -253,19 +372,6 @@ export function DashboardPage() {
                 <p className="text-sm font-bold text-foreground">Manufacturers &amp; Sites</p>
                 <p className="truncate text-xs text-muted-foreground">
                   Drug Licence, GSTIN, GS1 prefix &amp; controlled print format numbers
-                </p>
-              </div>
-              <ArrowUpRight className="size-4 shrink-0 text-primary" />
-            </Link>
-
-            <Link
-              to="/catalog"
-              className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 transition-colors hover:border-primary/40 hover:bg-sarv-cyan-soft/40"
-            >
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-foreground">Reference Catalog</p>
-                <p className="truncate text-xs text-muted-foreground">
-                  Maintain Categories, Product Types, and Units of Measure
                 </p>
               </div>
               <ArrowUpRight className="size-4 shrink-0 text-primary" />

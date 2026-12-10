@@ -86,6 +86,13 @@ export interface DashboardSummary {
   products: number;
   users: number;
   batches: number;
+  batchesForProduction?: number;
+  batchesForQa?: number;
+  batchesApproved?: number;
+  batchesVerified?: number;
+  batchesScrapped?: number;
+  checklists?: number;
+  activeChecklists?: number;
 }
 
 export interface Manufacturer {
@@ -185,4 +192,224 @@ export interface ProductPayload {
   revisionNo: string | null;
   storage: string | null;
   remarks: string | null;
+}
+
+/* ==========================================================================
+ * Phase 2 — Batch Lifecycle, Containers, QA Checklists & 21 CFR Part 11
+ * ========================================================================== */
+
+/** 1=For Production, 2=For QA, 3=Approved, 4=Verified, 5=Scrapped */
+export type BatchStatusCode = 1 | 2 | 3 | 4 | 5;
+
+/** 1=Stainless Steel, 2=HDPE, 3=LDPE, 4=Sample Pouch, 5=Corrugated Box, 6=Aluminium Canister */
+export type ContainerTypeCode = 1 | 2 | 3 | 4 | 5 | 6;
+
+export type ChecklistInputType = 'YES_NO_NA' | 'DROPDOWN' | 'MULTI_CHOICE';
+
+export const BATCH_STATUS_META: Record<
+  BatchStatusCode,
+  {
+    label: string;
+    shortLabel: string;
+    badgeVariant: 'secondary' | 'warning' | 'success' | 'cyan' | 'destructive';
+  }
+> = {
+  1: { label: 'For Production', shortLabel: 'Production', badgeVariant: 'secondary' },
+  2: { label: 'For QA Review', shortLabel: 'For QA', badgeVariant: 'warning' },
+  3: { label: 'QA Approved', shortLabel: 'Approved', badgeVariant: 'success' },
+  4: { label: 'Verified', shortLabel: 'Verified', badgeVariant: 'cyan' },
+  5: { label: 'Scrapped', shortLabel: 'Scrapped', badgeVariant: 'destructive' },
+};
+
+export const CONTAINER_TYPE_LABELS: Record<ContainerTypeCode, string> = {
+  1: 'Stainless Steel',
+  2: 'HDPE Drum',
+  3: 'LDPE Bag',
+  4: 'Sample Pouch',
+  5: 'Corrugated Box',
+  6: 'Aluminium Canister',
+};
+
+export interface BatchSummary {
+  id: number;
+  batchNo: string;
+  isLot: boolean;
+  productId: number;
+  productCode: string;
+  productName: string;
+  mfgDate: string;
+  expiryDate: string | null;
+  retestDate: string | null;
+  batchSize: number;
+  uomPrecision: number;
+  status: BatchStatusCode;
+  containerCount: number;
+  saleorderNo: string | null;
+  customerName: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BatchContainer {
+  id: number;
+  batchId: number;
+  containerType: ContainerTypeCode;
+  sealNo: string | null;
+  uomId: number;
+  uomCode: string | null;
+  containerNo: string;
+  containerSize: string | null;
+  containerArNo: string | null;
+  tareWeight: number;
+  grossWeight: number;
+  netWeight: number;
+  grossWeightQa: number | null;
+  gwqDeviation: number | null;
+  gwqWithinTolerance: boolean | null;
+  innerBag: string | null;
+  middleBag: string | null;
+  outerBag: string | null;
+  sscc: string;
+  isApproved: boolean;
+  isScrapped: boolean;
+  scrapReason: string | null;
+}
+
+export interface ChecklistTemplate {
+  id: number;
+  name: string;
+  description: string | null;
+  inputType: ChecklistInputType;
+  options: string[] | null;
+  remarks: string | null;
+  isActive: boolean;
+}
+
+export interface ChecklistTemplatePayload {
+  name: string;
+  description?: string | null;
+  inputType: ChecklistInputType;
+  options?: string[] | null;
+  remarks?: string | null;
+  isActive?: boolean;
+}
+
+export interface BatchChecklistItem {
+  checklistId: number;
+  name: string;
+  description: string | null;
+  inputType: ChecklistInputType;
+  options: string[] | null;
+  value: string | string[] | null;
+  remarks: string | null;
+  approvedByName?: string | null;
+  approvedAt?: string | null;
+}
+
+export interface ElectronicSignature {
+  id: number;
+  actorName: string;
+  actorEmail: string;
+  actionType: string;
+  meaning: string;
+  reason: string | null;
+  recordSha256: string;
+  signedAt: string;
+}
+
+export interface BatchDetail extends BatchSummary {
+  balanceNo: string | null;
+  leastCount: number | null;
+  controlledRoom: boolean;
+  storageCondition: string | null;
+  totalDispatchQty: number | null;
+  specimenCopy: boolean;
+  labelCopy: number;
+  outerLabel: boolean;
+  remarks: string | null;
+  prodApprovedByName: string | null;
+  prodApprovedAt: string | null;
+  qaApprovedByName: string | null;
+  qaApprovedAt: string | null;
+  verifiedByName: string | null;
+  verifiedAt: string | null;
+  scrappedByName: string | null;
+  scrappedAt: string | null;
+  scrapReason: string | null;
+  containers: BatchContainer[];
+  checklistResponses: BatchChecklistItem[];
+  signatures: ElectronicSignature[];
+}
+
+export interface CreateUpdateBatchContainerInput {
+  id?: number;
+  containerType: ContainerTypeCode;
+  sealNo?: string | null;
+  uomId: number;
+  containerNo: string;
+  containerSize?: string | null;
+  containerArNo?: string | null;
+  tareWeight: number;
+  grossWeight: number;
+  innerBag?: string | null;
+  middleBag?: string | null;
+  outerBag?: string | null;
+}
+
+export interface CreateUpdateBatchPayload {
+  productId: number;
+  batchNo: string;
+  isLot: boolean;
+  mfgDate: string;
+  expiryDate?: string | null;
+  retestDate?: string | null;
+  batchSize: number;
+  balanceNo?: string | null;
+  leastCount?: number | null;
+  uomPrecision: number;
+  controlledRoom: boolean;
+  storageCondition?: string | null;
+  saleorderNo?: string | null;
+  customerName?: string | null;
+  totalDispatchQty?: number | null;
+  specimenCopy?: boolean;
+  labelCopy: number;
+  outerLabel?: boolean;
+  remarks?: string | null;
+  containers: CreateUpdateBatchContainerInput[];
+}
+
+export interface BatchFilterParams {
+  status?: BatchStatusCode | '';
+  productId?: number | '';
+  q?: string;
+  fromDate?: string;
+  toDate?: string;
+}
+
+export interface ESignaturePayload {
+  password: string;
+  meaning: string;
+  reason?: string;
+}
+
+export interface QaContainerUpdateInput {
+  id: number;
+  grossWeightQa: number | null;
+  sealNo: string | null;
+  isApproved: boolean;
+}
+
+export interface QaContainersUpdatePayload {
+  containers: QaContainerUpdateInput[];
+}
+
+export interface BatchChecklistResponseInput {
+  checklistId: number;
+  value: string | string[];
+  remarks?: string | null;
+}
+
+export interface SaveBatchChecklistsPayload {
+  responses: BatchChecklistResponseInput[];
 }

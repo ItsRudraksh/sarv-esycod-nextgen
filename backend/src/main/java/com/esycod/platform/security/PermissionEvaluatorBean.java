@@ -40,6 +40,33 @@ public class PermissionEvaluatorBean {
         return user != null && ("ADMIN".equalsIgnoreCase(user.getGroupCode()) || user.isCanPrintPacking());
     }
 
+    public boolean canManageBatch(Authentication authentication) {
+        EsycodUserDetails user = extractUser(authentication);
+        if (user == null) {
+            return false;
+        }
+        String groupCode = user.getGroupCode();
+        return "ADMIN".equalsIgnoreCase(groupCode)
+                || "MANAGER".equalsIgnoreCase(groupCode)
+                || "EMPLOYEE".equalsIgnoreCase(groupCode);
+    }
+
+    public boolean canApproveBatchQa(Authentication authentication) {
+        EsycodUserDetails user = extractUser(authentication);
+        if (user == null) {
+            return false;
+        }
+        if ("ADMIN".equalsIgnoreCase(user.getGroupCode()) || user.isCanApproveProduct()) {
+            return true;
+        }
+        return "MANAGER".equalsIgnoreCase(user.getGroupCode())
+                && "QUALITY".equalsIgnoreCase(user.getDepartmentCode());
+    }
+
+    public boolean canScrapBatch(Authentication authentication) {
+        return isManagerOrAdmin(authentication);
+    }
+
     private EsycodUserDetails extractUser(Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated()) {
             return null;

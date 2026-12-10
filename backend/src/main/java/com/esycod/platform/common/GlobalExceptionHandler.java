@@ -1,5 +1,6 @@
 package com.esycod.platform.common;
 
+import com.esycod.platform.batch.BatchConflictException;
 import jakarta.persistence.EntityNotFoundException;
 import java.net.URI;
 import java.util.LinkedHashMap;
@@ -55,6 +56,16 @@ public class GlobalExceptionHandler {
                 HttpStatus.NOT_FOUND, ex.getMessage() != null ? ex.getMessage() : "Requested resource was not found.");
         problem.setTitle("Resource Not Found");
         problem.setType(URI.create("urn:esycod:error:not-found"));
+        return problem;
+    }
+
+    @ExceptionHandler({BatchConflictException.class, IllegalStateException.class})
+    public ProblemDetail handleBatchConflict(RuntimeException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT,
+                ex.getMessage() != null ? ex.getMessage() : "The operation conflicts with the current resource state.");
+        problem.setTitle("Conflict");
+        problem.setType(URI.create("urn:esycod:error:conflict"));
         return problem;
     }
 

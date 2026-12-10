@@ -9,11 +9,18 @@ import {
 import { AppShell } from "./components/AppShell";
 import { currentUserQueryOptions } from "./features/auth/authQueries";
 import { LoginPage } from "./features/auth/LoginPage";
+import {
+  BatchListPage,
+  type BatchListSearchParams,
+} from "./features/batches/BatchListPage";
+import { BatchWorkbenchPage } from "./features/batches/BatchWorkbenchPage";
+import { ChecklistsPage } from "./features/checklists/ChecklistsPage";
 import { DashboardPage } from "./features/dashboard/DashboardPage";
 import { CatalogPage } from "./features/master-data/CatalogPage";
 import { ManufacturersPage } from "./features/master-data/ManufacturersPage";
 import { ProductsPage } from "./features/master-data/ProductsPage";
 import { UsersPage } from "./features/users/UsersPage";
+import type { BatchStatusCode } from "./lib/types";
 
 export interface RouterContext {
   queryClient: QueryClient;
@@ -67,6 +74,47 @@ const dashboardRoute = createRoute({
   component: DashboardPage,
 });
 
+const batchesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: "/batches",
+  validateSearch: (search: Record<string, unknown>): BatchListSearchParams => {
+    const rawStatus = Number(search.status);
+    const status =
+      rawStatus >= 1 && rawStatus <= 5
+        ? (rawStatus as BatchStatusCode)
+        : undefined;
+    const rawProductId = Number(search.productId);
+    const productId =
+      Number.isFinite(rawProductId) && rawProductId > 0
+        ? rawProductId
+        : undefined;
+    const q =
+      typeof search.q === "string" && search.q.trim().length > 0
+        ? search.q
+        : undefined;
+    return { status, productId, q };
+  },
+  component: BatchListPage,
+});
+
+const batchNewRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: "/batches/new",
+  component: BatchWorkbenchPage,
+});
+
+const batchEditRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: "/batches/$batchId/edit",
+  component: BatchWorkbenchPage,
+});
+
+const checklistsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: "/checklists",
+  component: ChecklistsPage,
+});
+
 const productsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: "/products",
@@ -100,6 +148,10 @@ const routeTree = rootRoute.addChildren([
   loginRoute,
   appLayoutRoute.addChildren([
     dashboardRoute,
+    batchesRoute,
+    batchNewRoute,
+    batchEditRoute,
+    checklistsRoute,
     productsRoute,
     manufacturersRoute,
     catalogRoute,
