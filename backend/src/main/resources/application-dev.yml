@@ -1,0 +1,3 @@
+esycod:
+  security:
+    csrf-cookie-secure: false

@@ -1,0 +1,71 @@
+# ESYCOD NextGen Production Caddyfile (Caddy 2.11.9+ on Hostinger Ubuntu 24.04/26.04 LTS)
+# Automatic Let's Encrypt TLS, HTTP/3 (QUIC), Zstd/Gzip compression, strict security headers.
+
+{
+    email ops@sarvbiolabs.com
+    servers {
+        protocols h1 h2 h3
+    }
+}
+
+sarv.esycod.com {
+    encode zstd gzip
+
+    # Strict Security Headers (OWASP + Pharma Enterprise Hardening)
+    header {
+        Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Permissions-Policy "camera=(self), microphone=(), geolocation=(), payment=()"
+        Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self';"
+        -Server
+        -X-Powered-By
+    }
+
+    # Structured JSON Access Logging for 21 CFR Part 11 / Infrastructure Audit
+    log {
+        output file /var/log/caddy/esycod-access.log {
+            roll_size 50MiB
+            roll_keep 30
+            roll_keep_for 2160h
+        }
+        format json
+    }
+
+    # Reverse-proxy Backend API & Public QR Verification Endpoint to Spring Boot 4.2
+    handle /api/* {
+        reverse_proxy 127.0.0.1:8080 {
+            health_uri /actuator/health/readiness
+            health_interval 10s
+            health_timeout 3s
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+
+    handle /verify/* {
+        reverse_proxy 127.0.0.1:8080 {
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+
+    # Block external access to Spring Boot Actuator endpoints
+    handle /actuator/* {
+        respond 404
+    }
+
+    # Immutable Cache-Control for Vite hashed static assets
+    @hashedAssets {
+        path /assets/*
+    }
+    header @hashedAssets Cache-Control "public, max-age=31536000, immutable"
+
+    # Serve Vite 8.4 React SPA from /var/www/esycod-web/dist
+    handle {
+        root * /var/www/esycod-web/dist
+        try_files {path} /index.html
+        file_server
+    }
+}

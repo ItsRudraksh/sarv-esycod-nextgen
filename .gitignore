@@ -1,0 +1,22 @@
+# Secrets & local env
+.env
+.env.local
+backend/.env.local
+*.pkcs8
+*.pem
+
+# Java / Maven
+backend/target/
+.idea/
+*.iml
+
+# Frontend / Node / pnpm
+frontend/node_modules/
+frontend/dist/
+frontend/.tanstack/
+frontend/playwright-report/
+frontend/test-results/
+
+# OS
+Thumbs.db
+.DS_Store

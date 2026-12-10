@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: oklch(0.99 0.002 247);
+  --color-foreground: oklch(0.18 0.015 255);
+  --color-primary: oklch(0.45 0.14 252);
+  --color-primary-foreground: oklch(0.99 0 0);
+  --color-muted: oklch(0.95 0.006 247);
+  --color-border: oklch(0.89 0.01 250);
+}
+
+/* Safe-area utility for iPhone Duo & notched mobile devices */
+.safe-area-pad {
+  padding-top: env(safe-area-inset-top);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+}

@@ -1,0 +1,41 @@
+[Unit]
+Description=ESYCOD NextGen Spring Boot 4.2 API Service
+Documentation=https://sarv.esycod.com
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=esycod
+Group=esycod
+WorkingDirectory=/opt/esycod/api
+EnvironmentFile=/etc/esycod/api.env
+ExecStart=/usr/bin/java \
+  -Xms512m -Xmx1536m \
+  -XX:+UseZGC \
+  -XX:+ExitOnOutOfMemoryError \
+  -Dspring.profiles.active=prod \
+  -Dserver.address=127.0.0.1 \
+  -Dserver.port=8080 \
+  -jar /opt/esycod/api/esycod-api-current.jar
+
+# Graceful shutdown & automatic recovery
+SuccessExitStatus=143
+TimeoutStopSec=30
+Restart=on-failure
+RestartSec=5s
+
+# Systemd Sandboxing & Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/esycod/uploads /var/log/esycod
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target
