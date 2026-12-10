@@ -7,6 +7,7 @@ import {
   redirect,
 } from "@tanstack/react-router";
 import { AppShell } from "./components/AppShell";
+import { AuditExplorerPage } from "./features/audit/AuditExplorerPage";
 import { currentUserQueryOptions } from "./features/auth/authQueries";
 import { LoginPage } from "./features/auth/LoginPage";
 import {
@@ -164,6 +165,18 @@ const catalogRoute = createRoute({
   component: CatalogPage,
 });
 
+const auditRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: "/audit",
+  beforeLoad: ({ context }) => {
+    const role = context.user.groupCode;
+    if (role !== "ADMIN" && role !== "MANAGER") {
+      throw redirect({ to: "/" });
+    }
+  },
+  component: AuditExplorerPage,
+});
+
 const usersRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: "/users",
@@ -189,6 +202,7 @@ const routeTree = rootRoute.addChildren([
     productsRoute,
     manufacturersRoute,
     catalogRoute,
+    auditRoute,
     usersRoute,
   ]),
 ]);

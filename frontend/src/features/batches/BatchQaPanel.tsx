@@ -381,6 +381,27 @@ export function BatchQaPanel({ batchId, onClose, inSheet = false }: BatchQaPanel
             </dd>
           </div>
         </dl>
+
+        {/* Direct Print Center & QR Scanner Action Strip for Approved / Verified Batches */}
+        {(batch.status === 3 || batch.status === 4) && (
+          <div
+            data-testid="qa-panel-print-strip"
+            className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-primary/25 bg-sarv-cyan-soft/45 px-3 py-2"
+          >
+            <Button asChild size="sm" className="min-h-9 flex-1 sm:flex-none">
+              <Link to="/batches/$batchId/print" params={{ batchId: String(batch.id) }}>
+                <Printer className="size-3.5" aria-hidden="true" />
+                Print Center
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="sm" className="min-h-9 flex-1 bg-background sm:flex-none">
+              <Link to="/batches/$batchId/scan" params={{ batchId: String(batch.id) }}>
+                <ScanLine className="size-3.5" aria-hidden="true" />
+                QR Scanner
+              </Link>
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Scrollable Tabbed Body */}

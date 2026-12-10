@@ -6,14 +6,18 @@ import {
   Building2,
   CheckCircle2,
   ClipboardCheck,
-  Database,
   Clock,
+  Database,
+  FileSignature,
   FlaskConical,
   Layers,
   Package,
   Play,
   Plus,
+  Printer,
+  QrCode,
   Scale,
+  ScrollText,
   ShieldCheck,
   Tag,
   Users,
@@ -73,8 +77,8 @@ const ROADMAP_PHASES: PhaseItem[] = [
     phaseNumber: 4,
     phase: 'Phase 4',
     title: 'Immutable Audit Trail & Analytics',
-    scope: 'Virtualized jOOQ audit explorer over 162k+ rows and command palette.',
-    status: 'queued',
+    scope: 'Virtualized jOOQ audit explorer over 162k+ rows, Bento compliance KPIs & Ctrl+K search.',
+    status: 'active',
   },
   {
     phaseNumber: 5,
@@ -84,6 +88,18 @@ const ROADMAP_PHASES: PhaseItem[] = [
     status: 'queued',
   },
 ];
+
+function formatShortTimestamp(iso?: string | null): string {
+  if (!iso) return '—';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleString(undefined, {
+    month: 'short',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 
 export function DashboardPage() {
   const isDevMode = import.meta.env.DEV;
@@ -104,6 +120,8 @@ export function DashboardPage() {
   const batchesQuery = useBatches();
   const checklistsQuery = useChecklists(true);
 
+  const canViewAudit = user?.groupCode === 'ADMIN' || user?.groupCode === 'MANAGER';
+
   const allBatches = batchesQuery.data ?? [];
   const countByStatus = (code: BatchStatusCode) =>
     allBatches.filter((b) => b.status === code).length;
@@ -113,6 +131,24 @@ export function DashboardPage() {
   const approvedCount = summary?.batchesApproved ?? countByStatus(3);
   const activeChecklistsCount =
     summary?.activeChecklists ?? summary?.checklists ?? checklistsQuery.data?.length ?? 0;
+
+  const pendingQaItems =
+    summary?.pendingQaQueue && summary.pendingQaQueue.length > 0
+      ? summary.pendingQaQueue
+      : allBatches
+          .filter((b) => b.status === 2)
+          .slice(0, 5)
+          .map((b) => ({
+            id: b.id,
+            batchNo: b.batchNo,
+            productCode: b.productCode,
+            productName: b.productName,
+            containerCount: b.containerCount,
+            submittedAt: b.updatedAt ?? b.mfgDate ?? null,
+            mfgDate: b.mfgDate ?? null,
+          }));
+
+  const recentSignatures = summary?.recentSignatures ?? [];
 
   const batchQueueKpis = [
     {
@@ -138,6 +174,44 @@ export function DashboardPage() {
       icon: ShieldCheck,
       note: 'Signed under 21 CFR Part 11',
       accent: 'text-success',
+    },
+  ];
+
+  const complianceKpis = [
+    {
+      label: 'Audit Events (Total / 24h)',
+      value: summary?.totalAuditEvents ?? 0,
+      sub: `+${summary?.auditEventsLast24h ?? 0} in last 24h`,
+      icon: ScrollText,
+      to: canViewAudit ? ('/audit' as const) : undefined,
+      accent: 'text-primary',
+    },
+    {
+      label: 'QR Verifications (Matched / 24h)',
+      value: summary?.totalMatchedVerifications ?? 0,
+      sub:
+        (summary?.totalFailedVerifications ?? 0) > 0
+          ? `${summary?.verificationsLast24h ?? 0} in 24h • ${summary?.totalFailedVerifications ?? 0} failed`
+          : `${summary?.verificationsLast24h ?? 0} scans in last 24h`,
+      icon: QrCode,
+      to: '/batches' as const,
+      accent: 'text-success',
+    },
+    {
+      label: 'Controlled Prints & Reprints',
+      value: summary?.totalPrintEvents ?? 0,
+      sub: `${summary?.reprintEvents ?? 0} controlled reprint(s)`,
+      icon: Printer,
+      to: '/batches' as const,
+      accent: 'text-foreground',
+    },
+    {
+      label: '21 CFR Part 11 E-Signatures',
+      value: summary?.totalElectronicSignatures ?? 0,
+      sub: 'Immutable QA & approval sign-offs',
+      icon: FileSignature,
+      to: canViewAudit ? ('/audit' as const) : undefined,
+      accent: 'text-foreground',
     },
   ];
 
@@ -206,7 +280,7 @@ export function DashboardPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="cyan">Phase 3 Active</Badge>
+            <Badge variant="cyan">Phase 4 Active</Badge>
             <span className="font-mono-tabular text-xs text-muted-foreground">
               M/s Sarv Biolabs Private Limited
             </span>
@@ -216,7 +290,7 @@ export function DashboardPage() {
           </h1>
           <p className="text-sm text-muted-foreground">
             Welcome back{user ? `, ${user.displayName}` : ''}. Monitor batch production queues, QA
-            approvals, and master data readiness.
+            approvals, 21 CFR Part 11 audit telemetry, and master data readiness.
           </p>
         </div>
 
@@ -233,6 +307,14 @@ export function DashboardPage() {
               Batch Queue
             </Link>
           </Button>
+          {canViewAudit && (
+            <Button asChild variant="outline">
+              <Link to="/audit">
+                <ScrollText className="size-4" />
+                Audit Trail
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -286,6 +368,189 @@ export function DashboardPage() {
               </Link>
             );
           })}
+        </div>
+      </section>
+
+      {/* Phase 4 Bento Compliance & Operations Intelligence */}
+      <section
+        aria-label="Compliance and audit telemetry"
+        data-testid="bento-compliance-section"
+        className="space-y-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold tracking-tight text-foreground">
+              Compliance &amp; Operations Intelligence
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Real-time jOOQ telemetry across immutable audit trails, Ed25519 verifications, and
+              21 CFR Part 11 signatures.
+            </p>
+          </div>
+          {canViewAudit && (
+            <Button asChild size="sm" variant="outline" className="h-8 text-xs">
+              <Link to="/audit">
+                <ScrollText className="size-3.5" aria-hidden="true" />
+                Explore Audit Trail
+              </Link>
+            </Button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 gap-3.5 @sm/main:grid-cols-2 @2xl/main:grid-cols-4">
+          {complianceKpis.map((item) => {
+            const Icon = item.icon;
+            const inner = (
+              <Card className="h-full border-border bg-background transition-colors hover:border-primary/40">
+                <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
+                  <CardDescription className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    {item.label}
+                  </CardDescription>
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sarv-cyan-soft text-primary">
+                    <Icon className="size-4" aria-hidden="true" />
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    {isLoading ? (
+                      <div className="h-8 w-16 animate-pulse rounded-md bg-surface-subtle" />
+                    ) : (
+                      <p
+                        className={`font-mono-tabular text-3xl font-bold tracking-tight ${item.accent}`}
+                      >
+                        {item.value.toLocaleString()}
+                      </p>
+                    )}
+                    {item.to && (
+                      <ArrowUpRight className="size-4 text-muted-foreground" aria-hidden="true" />
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground">{item.sub}</p>
+                </CardContent>
+              </Card>
+            );
+
+            return item.to ? (
+              <Link
+                key={item.label}
+                to={item.to}
+                className="block rounded-xl focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                {inner}
+              </Link>
+            ) : (
+              <div key={item.label}>{inner}</div>
+            );
+          })}
+        </div>
+
+        {/* Bento Action Queue + Electronic Signatures Timeline */}
+        <div className="grid grid-cols-1 gap-4 @3xl/main:grid-cols-12">
+          <Card className="min-w-0 @3xl/main:col-span-6" data-testid="pending-qa-queue-card">
+            <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-3">
+              <div className="min-w-0">
+                <CardTitle className="text-base">Pending QA Action Queue</CardTitle>
+                <CardDescription>
+                  Batches awaiting GWQ &amp; checklist sign-off (State 2).
+                </CardDescription>
+              </div>
+              <Button asChild size="sm" variant="outline" className="h-8 shrink-0 text-xs">
+                <Link to="/batches" search={{ status: 2 }}>
+                  Open Queue
+                  <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                </Link>
+              </Button>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {pendingQaItems.length === 0 ? (
+                <div className="rounded-lg border border-dashed border-border bg-surface px-4 py-6 text-center text-xs text-muted-foreground">
+                  All batches have cleared QA review. No items currently awaiting sign-off.
+                </div>
+              ) : (
+                pendingQaItems.slice(0, 5).map((item) => (
+                  <Link
+                    key={item.id}
+                    to="/batches"
+                    search={{ status: 2 }}
+                    className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface px-3.5 py-2.5 transition-colors hover:border-primary/40 hover:bg-sarv-cyan-soft/30"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono-tabular text-xs font-bold text-primary">
+                          {item.batchNo}
+                        </span>
+                        <Badge variant="warning" className="text-[10px]">
+                          For QA
+                        </Badge>
+                      </div>
+                      <p className="truncate text-xs text-muted-foreground">{item.productName}</p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="font-mono-tabular text-xs font-semibold text-foreground">
+                        {item.containerCount} drum{item.containerCount === 1 ? '' : 's'}
+                      </p>
+                      {(item.submittedAt ?? item.mfgDate) && (
+                        <p className="font-mono-tabular text-[10px] text-muted-foreground">
+                          {formatShortTimestamp(item.submittedAt ?? item.mfgDate)}
+                        </p>
+                      )}
+                    </div>
+                  </Link>
+                ))
+              )}
+            </CardContent>
+          </Card>
+
+          <Card className="min-w-0 @3xl/main:col-span-6" data-testid="recent-signatures-card">
+            <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-3">
+              <div className="min-w-0">
+                <CardTitle className="text-base">Recent Electronic Signatures</CardTitle>
+                <CardDescription>
+                  Latest 21 CFR Part 11 re-authenticated approvals &amp; prints.
+                </CardDescription>
+              </div>
+              {canViewAudit && (
+                <Button asChild size="sm" variant="outline" className="h-8 shrink-0 text-xs">
+                  <Link to="/audit">
+                    View Audit
+                    <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                  </Link>
+                </Button>
+              )}
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {recentSignatures.length === 0 ? (
+                <div className="rounded-lg border border-dashed border-border bg-surface px-4 py-6 text-center text-xs text-muted-foreground">
+                  No electronic signatures recorded yet. QA approvals and controlled reprints will
+                  appear here.
+                </div>
+              ) : (
+                recentSignatures.slice(0, 5).map((sig) => (
+                  <div
+                    key={sig.id}
+                    className="flex items-start justify-between gap-3 rounded-lg border border-border bg-surface px-3.5 py-2.5"
+                  >
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="truncate text-xs font-bold text-foreground">
+                          {sig.actorName}
+                        </span>
+                        <Badge variant="success" className="text-[10px]">
+                          {sig.meaning}
+                        </Badge>
+                      </div>
+                      <p className="truncate font-mono-tabular text-[11px] text-muted-foreground">
+                        {sig.entityType} #{sig.entityId} • {sig.actionType}
+                      </p>
+                    </div>
+                    <span className="shrink-0 font-mono-tabular text-[10px] text-muted-foreground">
+                      {formatShortTimestamp(sig.signedAt)}
+                    </span>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
         </div>
       </section>
 
@@ -343,7 +608,7 @@ export function DashboardPage() {
           <CardHeader>
             <CardTitle>Quick Actions</CardTitle>
             <CardDescription>
-              Direct entry points into controlled Phase 1, Phase 2 &amp; Phase 3 modules.
+              Direct entry points into controlled Phase 1–4 modules.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2.5">
@@ -359,6 +624,21 @@ export function DashboardPage() {
               </div>
               <ArrowUpRight className="size-4 shrink-0 text-primary" />
             </Link>
+
+            {canViewAudit && (
+              <Link
+                to="/audit"
+                className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 transition-colors hover:border-primary/40 hover:bg-sarv-cyan-soft/40"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-foreground">Immutable Audit Trail</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    Filter keyset-paginated events, inspect JSONB diffs &amp; export CSV
+                  </p>
+                </div>
+                <ArrowUpRight className="size-4 shrink-0 text-primary" />
+              </Link>
+            )}
 
             <Link
               to="/checklists"
@@ -421,7 +701,7 @@ export function DashboardPage() {
             <div className="min-w-0">
               <CardTitle>Phase 1–5 Platform Readiness</CardTitle>
               <CardDescription>
-                Incremental rollout status &amp; live in-browser E2E test runner (Phases 1–3).
+                Incremental rollout status &amp; live in-browser E2E test runner (Phases 1–4).
               </CardDescription>
             </div>
             {isDevMode && (
@@ -472,14 +752,14 @@ export function DashboardPage() {
                   onClick={() => void runFullSuite()}
                 >
                   <Play className="size-3.5" aria-hidden="true" />
-                  Test Full (Ph 1–3)
+                  Test Full (Ph 1–4)
                 </Button>
               </div>
             )}
           </CardHeader>
           <CardContent className="space-y-3">
             {ROADMAP_PHASES.map((item) => {
-              const testable = isDevMode && item.status === 'active' && item.phaseNumber <= 3;
+              const testable = isDevMode && item.status === 'active' && item.phaseNumber <= 4;
               const score = testable
                 ? phaseScores[item.phaseNumber as PhaseNumber]
                 : undefined;

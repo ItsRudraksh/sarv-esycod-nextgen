@@ -11,12 +11,15 @@ import {
   Package,
   PanelLeftClose,
   PanelLeftOpen,
+  ScrollText,
+  Search,
   Users,
 } from 'lucide-react';
 import { Toaster, toast } from 'sonner';
 import { cn } from '../lib/utils';
 import { useCurrentUser, useLogout } from '../features/auth/authQueries';
 import { IdleLockModal } from '../features/auth/IdleLockModal';
+import { CommandPalette } from './command/CommandPalette';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import {
@@ -36,10 +39,11 @@ interface NavItem {
     | '/products'
     | '/manufacturers'
     | '/catalog'
+    | '/audit'
     | '/users';
   label: string;
   icon: ComponentType<{ className?: string }>;
-  adminOnly?: boolean;
+  roles?: string[];
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -49,7 +53,8 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/products', label: 'Products', icon: Package },
   { to: '/manufacturers', label: 'Manufacturers', icon: Building2 },
   { to: '/catalog', label: 'Catalog', icon: Layers },
-  { to: '/users', label: 'Users & RBAC', icon: Users, adminOnly: true },
+  { to: '/audit', label: 'Audit Trail', icon: ScrollText, roles: ['ADMIN', 'MANAGER'] },
+  { to: '/users', label: 'Users & RBAC', icon: Users, roles: ['ADMIN'] },
 ];
 
 export function AppShell() {
@@ -60,9 +65,10 @@ export function AppShell() {
 
   const [desktopCollapsed, setDesktopCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
 
   const visibleNavItems = NAV_ITEMS.filter(
-    (item) => !item.adminOnly || user?.groupCode === 'ADMIN',
+    (item) => !item.roles || (user?.groupCode ? item.roles.includes(user.groupCode) : false),
   );
 
   function isActivePath(target: NavItem['to']): boolean {
@@ -83,15 +89,15 @@ export function AppShell() {
   return (
     <div className="flex min-h-dvh w-full flex-col bg-surface text-foreground sm:flex-row">
       {/* Mobile Top Sticky Header (< 640px, including iPhone Duo 382px / 385px) */}
-      <header className="sticky top-0 z-30 flex min-h-14 items-center justify-between border-b border-border bg-background/95 px-3 backdrop-blur-xs safe-area-top sm:hidden">
-        <div className="flex items-center gap-2.5">
+      <header className="sticky top-0 z-30 flex min-h-14 items-center justify-between gap-2 border-b border-border bg-background/95 px-3 backdrop-blur-xs safe-area-top sm:hidden">
+        <div className="flex min-w-0 items-center gap-2">
           <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <SheetTrigger asChild>
               <Button
                 variant="ghost"
                 size="icon"
                 aria-label="Open navigation menu"
-                className="-ml-1"
+                className="-ml-1 shrink-0"
               >
                 <Menu className="size-5" />
               </Button>
@@ -168,21 +174,34 @@ export function AppShell() {
             </SheetContent>
           </Sheet>
 
-          <Link to="/" className="flex items-center gap-2">
-            <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+          <Link to="/" className="flex min-w-0 items-center gap-2">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
               <FlaskConical className="size-4" aria-hidden="true" />
             </div>
-            <span className="text-sm font-extrabold tracking-tight text-foreground">
+            <span className="truncate text-sm font-extrabold tracking-tight text-foreground">
               ESYCOD
             </span>
           </Link>
         </div>
 
-        {user && (
-          <Badge variant="cyan" className="max-w-36 truncate">
-            {user.groupName}
-          </Badge>
-        )}
+        <div className="flex shrink-0 items-center gap-1.5">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            onClick={() => setCommandOpen(true)}
+            aria-label="Open global search"
+            data-testid="mobile-search-trigger"
+            className="size-9 border-border bg-surface text-muted-foreground hover:text-foreground"
+          >
+            <Search className="size-4" aria-hidden="true" />
+          </Button>
+          {user && (
+            <Badge variant="cyan" className="max-w-28 truncate">
+              {user.groupName}
+            </Badge>
+          )}
+        </div>
       </header>
 
       {/* Tablet Compact Icon Rail (640px–1023px, 64px) & Desktop Collapsible Sidebar (>= 1024px) */}
@@ -250,6 +269,41 @@ export function AppShell() {
             </button>
           </div>
         )}
+
+        {/* Global Search Trigger (Ctrl+K) */}
+        <div className="border-b border-border p-2">
+          <button
+            type="button"
+            onClick={() => setCommandOpen(true)}
+            title="Search batches, SSCCs & actions (Ctrl+K)"
+            aria-label="Open global search (Ctrl+K)"
+            data-testid="sidebar-search-trigger"
+            className={cn(
+              'flex min-h-10 w-full items-center justify-center rounded-lg border border-border bg-surface text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:bg-sarv-cyan-soft/40 hover:text-foreground',
+              !desktopCollapsed && 'lg:justify-between lg:px-3',
+            )}
+          >
+            <span className="flex items-center gap-2">
+              <Search className="size-4 shrink-0 text-primary" aria-hidden="true" />
+              <span
+                className={cn(
+                  'hidden truncate',
+                  desktopCollapsed ? 'lg:hidden' : 'lg:inline',
+                )}
+              >
+                Search…
+              </span>
+            </span>
+            <kbd
+              className={cn(
+                'hidden rounded border border-border bg-background px-1.5 py-0.5 font-mono-tabular text-[10px] font-semibold text-muted-foreground',
+                desktopCollapsed ? 'lg:hidden' : 'lg:inline-flex',
+              )}
+            >
+              Ctrl+K
+            </kbd>
+          </button>
+        </div>
 
         {/* Navigation Links */}
         <nav aria-label="Main navigation" className="flex-1 space-y-1 overflow-y-auto p-2">
@@ -344,6 +398,7 @@ export function AppShell() {
         </div>
       </main>
 
+      <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} user={user} />
       {user && <IdleLockModal user={user} />}
       <Toaster position="top-right" richColors closeButton />
     </div>

@@ -14,6 +14,8 @@ import {
   FlaskConical,
   Pencil,
   Plus,
+  Printer,
+  ScanLine,
   Search,
   X,
 } from 'lucide-react';
@@ -241,6 +243,32 @@ export function BatchListPage() {
                     Edit
                   </Link>
                 </Button>
+              )}
+              {(row.status === 3 || row.status === 4) && (
+                <>
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <Link to="/batches/$batchId/print" params={{ batchId: String(row.id) }}>
+                      <Printer className="size-3.5" />
+                      Print
+                    </Link>
+                  </Button>
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <Link to="/batches/$batchId/scan" params={{ batchId: String(row.id) }}>
+                      <ScanLine className="size-3.5" />
+                      Scan
+                    </Link>
+                  </Button>
+                </>
               )}
             </div>
           );
@@ -543,7 +571,7 @@ export function BatchListPage() {
                         </div>
                       </dl>
 
-                      <div className="flex gap-2 border-t border-border pt-3">
+                      <div className="flex flex-wrap gap-2 border-t border-border pt-3">
                         <Button
                           type="button"
                           variant="subtle"
@@ -563,6 +591,28 @@ export function BatchListPage() {
                               Edit
                             </Link>
                           </Button>
+                        )}
+                        {(item.status === 3 || item.status === 4) && (
+                          <>
+                            <Button asChild variant="outline" className="flex-1">
+                              <Link
+                                to="/batches/$batchId/print"
+                                params={{ batchId: String(item.id) }}
+                              >
+                                <Printer className="size-4" />
+                                Print
+                              </Link>
+                            </Button>
+                            <Button asChild variant="outline" className="flex-1">
+                              <Link
+                                to="/batches/$batchId/scan"
+                                params={{ batchId: String(item.id) }}
+                              >
+                                <ScanLine className="size-4" />
+                                Scan
+                              </Link>
+                            </Button>
+                          </>
                         )}
                       </div>
                     </CardContent>

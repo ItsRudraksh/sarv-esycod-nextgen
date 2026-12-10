@@ -1,7 +1,10 @@
 package com.esycod.platform.common;
 
-import com.esycod.platform.batch.BatchStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
+import com.esycod.platform.dashboard.DashboardMetricsRepository;
+import com.esycod.platform.dashboard.DashboardMetricsRepository.DashboardMetricsSnapshot;
+import com.esycod.platform.dashboard.DashboardMetricsRepository.PendingQaBatchDto;
+import com.esycod.platform.security.ElectronicSignatureDto;
+import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -10,47 +13,41 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/dashboard")
 public class DashboardSummaryController {
 
-    private final JdbcTemplate jdbcTemplate;
+    private final DashboardMetricsRepository dashboardMetricsRepository;
 
-    public DashboardSummaryController(JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
+    public DashboardSummaryController(DashboardMetricsRepository dashboardMetricsRepository) {
+        this.dashboardMetricsRepository = dashboardMetricsRepository;
     }
 
     @GetMapping("/summary")
     public DashboardSummaryDto summary() {
-        long totalBatches = count("batches");
+        DashboardMetricsSnapshot m = dashboardMetricsRepository.loadMetrics();
         return new DashboardSummaryDto(
-                count("manufacturers"),
-                count("categories"),
-                count("product_types"),
-                count("uoms"),
-                count("products"),
-                count("users"),
-                totalBatches,
-                totalBatches,
-                countBatchesByStatus(BatchStatus.FOR_PRODUCTION),
-                countBatchesByStatus(BatchStatus.FOR_QA),
-                countBatchesByStatus(BatchStatus.APPROVED),
-                countBatchesByStatus(BatchStatus.SCRAPPED),
-                countActiveChecklists()
+                m.manufacturers(),
+                m.categories(),
+                m.productTypes(),
+                m.uoms(),
+                m.products(),
+                m.users(),
+                m.totalBatches(),
+                m.totalBatches(),
+                m.batchesForProduction(),
+                m.batchesForQa(),
+                m.batchesApproved(),
+                m.batchesVerified(),
+                m.batchesScrapped(),
+                m.activeChecklists(),
+                m.totalAuditEvents(),
+                m.auditEventsLast24h(),
+                m.totalPrintEvents(),
+                m.reprintEvents(),
+                m.verificationsLast24h(),
+                m.totalMatchedVerifications(),
+                m.totalFailedVerifications(),
+                m.totalElectronicSignatures(),
+                m.pendingQaQueue(),
+                m.recentSignatures()
         );
-    }
-
-    private long count(String tableName) {
-        Long value = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM " + tableName, Long.class);
-        return value != null ? value : 0L;
-    }
-
-    private long countBatchesByStatus(short status) {
-        Long value = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM batches WHERE status = ?", Long.class, status);
-        return value != null ? value : 0L;
-    }
-
-    private long countActiveChecklists() {
-        Long value = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM checklists WHERE is_active = TRUE", Long.class);
-        return value != null ? value : 0L;
     }
 
     public record DashboardSummaryDto(
@@ -65,8 +62,19 @@ public class DashboardSummaryController {
             long batchesForProduction,
             long batchesForQa,
             long batchesApproved,
+            long batchesVerified,
             long batchesScrapped,
-            long activeChecklists
+            long activeChecklists,
+            long totalAuditEvents,
+            long auditEventsLast24h,
+            long totalPrintEvents,
+            long reprintEvents,
+            long verificationsLast24h,
+            long totalMatchedVerifications,
+            long totalFailedVerifications,
+            long totalElectronicSignatures,
+            List<PendingQaBatchDto> pendingQaQueue,
+            List<ElectronicSignatureDto> recentSignatures
     ) {
     }
 }

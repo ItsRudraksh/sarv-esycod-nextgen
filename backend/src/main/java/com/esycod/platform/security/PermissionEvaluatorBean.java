@@ -11,13 +11,13 @@ public class PermissionEvaluatorBean {
         return user != null && "ADMIN".equalsIgnoreCase(user.getGroupCode());
     }
 
-    public boolean isManagerOrAdmin(Authentication authentication) {
+    public boolean isManager(Authentication authentication) {
         EsycodUserDetails user = extractUser(authentication);
-        if (user == null) {
-            return false;
-        }
-        return "ADMIN".equalsIgnoreCase(user.getGroupCode())
-                || "MANAGER".equalsIgnoreCase(user.getGroupCode());
+        return user != null && "MANAGER".equalsIgnoreCase(user.getGroupCode());
+    }
+
+    public boolean isManagerOrAdmin(Authentication authentication) {
+        return isAdmin(authentication) || isManager(authentication);
     }
 
     public boolean canApproveProduct(Authentication authentication) {

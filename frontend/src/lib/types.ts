@@ -78,6 +78,27 @@ export interface ReauthResponse {
   verified: boolean;
 }
 
+export interface PendingQaBatchItem {
+  id: number;
+  batchNo: string;
+  productCode: string;
+  productName: string;
+  containerCount: number;
+  submittedAt: string | null;
+  mfgDate?: string | null;
+}
+
+export interface RecentSignatureItem {
+  id: number;
+  entityType: string;
+  entityId: string;
+  actionType: string;
+  actorName: string;
+  actorEmail: string;
+  meaning: string;
+  signedAt: string;
+}
+
 export interface DashboardSummary {
   manufacturers: number;
   categories: number;
@@ -93,6 +114,16 @@ export interface DashboardSummary {
   batchesScrapped?: number;
   checklists?: number;
   activeChecklists?: number;
+  totalAuditEvents?: number;
+  auditEventsLast24h?: number;
+  totalPrintEvents?: number;
+  reprintEvents?: number;
+  verificationsLast24h?: number;
+  totalMatchedVerifications?: number;
+  totalFailedVerifications?: number;
+  totalElectronicSignatures?: number;
+  pendingQaQueue?: PendingQaBatchItem[];
+  recentSignatures?: RecentSignatureItem[];
 }
 
 export interface Manufacturer {
@@ -499,4 +530,83 @@ export interface PublicVerifyResponse {
   batchStatusLabel: string | null;
   keyId: string | null;
   verifiedAt: string;
+}
+
+/* ==========================================================================
+ * Phase 4 — Immutable Audit Trail Explorer & Global Command Search
+ * ========================================================================== */
+
+export interface AuditEventSummary {
+  id: number;
+  occurredAt: string;
+  actorUserId: number | null;
+  actorEmail: string;
+  actorName: string;
+  entityType: string;
+  entityId: string;
+  action: string;
+  ipAddress: string | null;
+  requestId: string | null;
+  hasBeforeState?: boolean;
+  hasAfterState?: boolean;
+  summary?: string | null;
+}
+
+export type AuditDiffChangeType = 'ADDED' | 'MODIFIED' | 'REMOVED' | 'UNCHANGED';
+
+export interface AuditDiffEntry {
+  field: string;
+  changeType: AuditDiffChangeType;
+  beforeValue: unknown;
+  afterValue: unknown;
+}
+
+export interface AuditEventDetail extends AuditEventSummary {
+  userAgent: string | null;
+  beforeState: Record<string, unknown> | null;
+  afterState: Record<string, unknown> | null;
+  diffs: AuditDiffEntry[];
+  linkedSignatures: ElectronicSignature[];
+}
+
+export interface AuditPageResponse {
+  items: AuditEventSummary[];
+  nextCursorId: number | null;
+  hasMore: boolean;
+  totalCount: number;
+  queryTimeMs?: number;
+}
+
+export interface AuditActorOption {
+  email: string;
+  name: string;
+}
+
+export interface AuditFilterOptions {
+  entityTypes: string[];
+  actions: string[];
+  actors: AuditActorOption[];
+}
+
+export type GlobalSearchResultType = 'BATCH' | 'CONTAINER' | 'PRODUCT' | 'MANUFACTURER';
+
+export interface GlobalSearchResult {
+  type: GlobalSearchResultType;
+  id: number;
+  title: string;
+  subtitle: string;
+  code: string;
+  status?: number | null;
+  statusLabel?: string | null;
+  batchId?: number | null;
+  route: string;
+}
+
+export interface GlobalSearchResponse {
+  query: string;
+  totalHits: number;
+  batches: GlobalSearchResult[];
+  containers: GlobalSearchResult[];
+  products: GlobalSearchResult[];
+  manufacturers: GlobalSearchResult[];
 }

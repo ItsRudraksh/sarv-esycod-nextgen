@@ -1,11 +1,15 @@
 import type { Router } from '@tanstack/react-router';
 import { apiFetch } from '../../lib/api';
 import type {
+  AuditEventDetail,
+  AuditFilterOptions,
+  AuditPageResponse,
   BatchDetail,
   BatchSummary,
   ChecklistTemplate,
   ContainerQrPayload,
   DashboardSummary,
+  GlobalSearchResponse,
   Manufacturer,
   PrintEvent,
   Product,
@@ -14,7 +18,7 @@ import type {
   UserProfile,
 } from '../../lib/types';
 
-export type PhaseNumber = 1 | 2 | 3;
+export type PhaseNumber = 1 | 2 | 3 | 4;
 
 export interface LiveStepContext {
   navigate: (to: string) => Promise<void>;
@@ -435,183 +439,367 @@ export function buildPhaseSteps(phase: PhaseNumber): LiveTestStepDefinition[] {
     ];
   }
 
-  // Phase 3
+  if (phase === 3) {
+    return [
+      {
+        id: 'p3-select-batch',
+        phase: 3,
+        title: 'Locate Printable Batch (Approved / For QA)',
+        route: '/batches',
+        run: async (ctx) => {
+          const { data: batches, ms } = await timedFetch<BatchSummary[]>('/api/v1/batches');
+          const printable =
+            batches.find((b) => b.status === 3 || b.status === 4) ??
+            batches.find((b) => b.status === 2);
+          if (!printable) {
+            throw new Error(
+              'No For-QA (2) or Approved (3) batch found. Click "Seed Dev Data" on Dashboard first.',
+            );
+          }
+          ctx.setShared('p3Batch', printable);
+          return {
+            detail: `Selected batch ${printable.batchNo} (status ${printable.status}) for Print & QR verification`,
+            apiSummary: `GET /api/v1/batches • 200 (${ms}ms)`,
+          };
+        },
+      },
+      {
+        id: 'p3-print-center',
+        phase: 3,
+        title: 'Controlled Print Center & F/QA/058/02-02 Preview',
+        route: '/batches/$batchId/print',
+        run: async (ctx) => {
+          const batch = ctx.getShared<BatchSummary>('p3Batch');
+          if (!batch) throw new Error('Target batch missing.');
+          await ctx.navigate(`/batches/${batch.id}/print`);
+          await ctx.wait(550);
+          const { data: events, ms } = await timedFetch<PrintEvent[]>(
+            `/api/v1/batches/${batch.id}/print-events`,
+          );
+          await ctx.highlight('h1', 'Controlled Print Center');
+          ctx.assertNoOverflow();
+          return {
+            detail: `Print Center rendered (${events.length} historical print event(s)), zero overflow`,
+            apiSummary: `GET /api/v1/batches/${batch.id}/print-events • 200 (${ms}ms)`,
+          };
+        },
+      },
+      {
+        id: 'p3-qr-payloads',
+        phase: 3,
+        title: 'Ed25519 Signed 14-Field QR Payloads',
+        route: '/batches/$batchId/print',
+        run: async (ctx) => {
+          const batch = ctx.getShared<BatchSummary>('p3Batch');
+          if (!batch) throw new Error('Target batch missing.');
+          const { data: payloads, ms } = await timedFetch<ContainerQrPayload[]>(
+            `/api/v1/batches/${batch.id}/qr-payloads`,
+          );
+          if (payloads.length === 0) {
+            throw new Error('No active container QR payloads returned.');
+          }
+          const first = payloads[0];
+          if (!first.qrPayload.includes('VER=2|SIG=')) {
+            throw new Error('QR payload missing VER=2|SIG= Ed25519 signature marker.');
+          }
+          ctx.setShared('p3QrFirst', first);
+          return {
+            detail: `Verified ${payloads.length} signed payload(s) (keyId: ${first.qrKeyId}, SSCC: ${first.sscc})`,
+            apiSummary: `GET /api/v1/batches/${batch.id}/qr-payloads • 200 (${ms}ms)`,
+          };
+        },
+      },
+      {
+        id: 'p3-specimen-pdf-zpl',
+        phase: 3,
+        title: 'Generate SPECIMEN Label PDF & Zebra ZPL',
+        route: '/batches/$batchId/print',
+        run: async (ctx) => {
+          const batch = ctx.getShared<BatchSummary>('p3Batch');
+          if (!batch) throw new Error('Target batch missing.');
+          const start = performance.now();
+          const pdfResp = await rawPostJson(`/api/v1/batches/${batch.id}/print-events`, {
+            printType: 'LABEL_PDF',
+            specimenCopy: true,
+          });
+          if (!pdfResp.ok) {
+            throw new Error(`SPECIMEN Label PDF failed with HTTP ${pdfResp.status}`);
+          }
+          const pdfBytes = (await pdfResp.arrayBuffer()).byteLength;
+          const watermark = pdfResp.headers.get('X-Watermark') ?? 'SPECIMEN';
+
+          const zplResp = await rawPostJson(`/api/v1/batches/${batch.id}/print-events`, {
+            printType: 'LABEL_ZPL',
+            specimenCopy: true,
+          });
+          if (!zplResp.ok) {
+            throw new Error(`SPECIMEN Zebra ZPL failed with HTTP ${zplResp.status}`);
+          }
+          const zplText = await zplResp.text();
+          if (!zplText.includes('^XA') || !zplText.includes('^XZ')) {
+            throw new Error('Generated ZPL payload missing ^XA...^XZ envelope.');
+          }
+          const ms = Math.round(performance.now() - start);
+          return {
+            detail: `PDF (${(pdfBytes / 1024).toFixed(1)} KB, ${watermark}) & Zebra ZPL (${zplText.length} chars) verified`,
+            apiSummary: `POST /api/v1/batches/${batch.id}/print-events (×2 SPECIMEN) • 200 (${ms}ms)`,
+          };
+        },
+      },
+      {
+        id: 'p3-tamper-rejection',
+        phase: 3,
+        title: 'Cryptographic Tamper Detection (Invalid Signature)',
+        route: '/batches/$batchId/scan',
+        run: async (ctx) => {
+          const batch = ctx.getShared<BatchSummary>('p3Batch');
+          const qr = ctx.getShared<ContainerQrPayload>('p3QrFirst');
+          if (!batch || !qr) throw new Error('Missing signed QR payload.');
+          const tampered = qr.qrPayload.replace(/\|SIG=.+$/, '|SIG=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA');
+          const start = performance.now();
+          const res = await apiFetch<QrVerification>(`/api/v1/batches/${batch.id}/verify-qr`, {
+            method: 'POST',
+            body: JSON.stringify({ qrPayload: tampered }),
+          });
+          const ms = Math.round(performance.now() - start);
+          if (res.signatureValid) {
+            throw new Error('SECURITY FAILURE: Tampered Ed25519 signature was accepted!');
+          }
+          return {
+            detail: `Tampered payload cleanly rejected (matchStatus=${res.matchStatus}, signatureValid=false)`,
+            apiSummary: `POST /api/v1/batches/${batch.id}/verify-qr (tampered) • REJECTED (${ms}ms)`,
+          };
+        },
+      },
+      {
+        id: 'p3-scanner-and-verify',
+        phase: 3,
+        title: 'Authentic QR Scanner & Public /verify Certificate',
+        route: '/verify/$sscc',
+        run: async (ctx) => {
+          const batch = ctx.getShared<BatchSummary>('p3Batch');
+          const qr = ctx.getShared<ContainerQrPayload>('p3QrFirst');
+          if (!batch || !qr) throw new Error('Missing signed QR payload from prior step.');
+
+          await ctx.navigate(`/batches/${batch.id}/scan`);
+          await ctx.wait(450);
+          ctx.assertNoOverflow();
+
+          const start = performance.now();
+          const verifyRes = await apiFetch<QrVerification>(
+            `/api/v1/batches/${batch.id}/verify-qr`,
+            {
+              method: 'POST',
+              body: JSON.stringify({ qrPayload: qr.qrPayload }),
+            },
+          );
+          if (!verifyRes.signatureValid || verifyRes.matchStatus !== 'MATCHED') {
+            throw new Error(
+              `Ed25519 verification failed: status=${verifyRes.matchStatus}, sigValid=${verifyRes.signatureValid}`,
+            );
+          }
+
+          const pubRes = await apiFetch<PublicVerifyResponse>(
+            `/api/v1/public/verify/${encodeURIComponent(qr.sscc)}?s=${encodeURIComponent(qr.qrSignatureB64url)}`,
+          );
+          if (!pubRes.valid || pubRes.status !== 'AUTHENTIC') {
+            throw new Error(`Public verify returned ${pubRes.status}`);
+          }
+
+          await ctx.navigate(
+            `/verify/${encodeURIComponent(qr.sscc)}?s=${encodeURIComponent(qr.qrSignatureB64url)}`,
+          );
+          await ctx.wait(700);
+          await ctx.highlight('main', 'Public Regulator Certificate');
+          ctx.assertNoOverflow();
+          const ms = Math.round(performance.now() - start);
+          return {
+            detail: `Cryptographic Ed25519 match CONFIRMED for SSCC ${qr.sscc} on scanner & public /verify portal`,
+            apiSummary: `POST /verify-qr + GET /public/verify/${qr.sscc} • AUTHENTIC (${ms}ms)`,
+          };
+        },
+      },
+    ];
+  }
+
+  // Phase 4
   return [
     {
-      id: 'p3-select-batch',
-      phase: 3,
-      title: 'Locate Printable Batch (Approved / For QA)',
+      id: 'p4-dashboard-bento',
+      phase: 4,
+      title: 'Dashboard jOOQ Bento Compliance Metrics',
+      route: '/',
+      run: async (ctx) => {
+        await ctx.navigate('/');
+        await ctx.wait(450);
+        const { data: summary, ms } = await timedFetch<DashboardSummary>('/api/v1/dashboard/summary');
+        const totalAudit = summary.totalAuditEvents ?? 0;
+        if (totalAudit < 1) {
+          throw new Error(`Expected totalAuditEvents >= 1, got ${totalAudit}`);
+        }
+        await ctx.highlight('section[aria-label="Compliance and audit telemetry"]', 'Bento Compliance KPIs');
+        ctx.assertNoOverflow();
+        return {
+          detail: `Audit: ${totalAudit} (+${summary.auditEventsLast24h ?? 0}/24h), Prints: ${summary.totalPrintEvents ?? 0}, E-Sigs: ${summary.totalElectronicSignatures ?? 0}`,
+          apiSummary: `GET /api/v1/dashboard/summary • 200 (${ms}ms)`,
+        };
+      },
+    },
+    {
+      id: 'p4-global-search',
+      phase: 4,
+      title: 'Global Command Palette Search API (SB26)',
+      route: '/',
+      run: async () => {
+        const { data: search, ms } = await timedFetch<GlobalSearchResponse>(
+          '/api/v1/search?q=SB26',
+        );
+        const allHits = [
+          ...(search.batches ?? []),
+          ...(search.containers ?? []),
+          ...(search.products ?? []),
+          ...(search.manufacturers ?? []),
+        ];
+        const count = search.totalHits ?? allHits.length;
+        if (count === 0 || allHits.length === 0) {
+          throw new Error('Global search for "SB26" returned 0 results.');
+        }
+        return {
+          detail: `Matched ${count} item(s) across batches/containers (first: ${allHits[0].title})`,
+          apiSummary: `GET /api/v1/search?q=SB26 • 200 (${ms}ms)`,
+        };
+      },
+    },
+    {
+      id: 'p4-audit-explorer',
+      phase: 4,
+      title: 'Audit Trail Keyset Pagination, Filters & JSONB Diff',
+      route: '/audit',
+      run: async (ctx) => {
+        const start = performance.now();
+        const [page, filters] = await Promise.all([
+          apiFetch<AuditPageResponse>('/api/v1/audit/events?limit=25'),
+          apiFetch<AuditFilterOptions>('/api/v1/audit/filters'),
+        ]);
+        if (!page.items || page.items.length === 0) {
+          throw new Error('Audit events endpoint returned 0 rows.');
+        }
+        const firstId = page.items[0].id;
+        const detail = await apiFetch<AuditEventDetail>(`/api/v1/audit/events/${firstId}`);
+        if (!detail || detail.id !== firstId) {
+          throw new Error(`Audit event detail lookup failed for ID ${firstId}.`);
+        }
+        const ms = Math.round(performance.now() - start);
+        ctx.setShared('p4FirstAuditId', firstId);
+        return {
+          detail: `Loaded ${page.items.length}/${page.totalCount} audit rows, ${filters.entityTypes.length} entity types, detail #${firstId} (${detail.diffs?.length ?? 0} diff fields)`,
+          apiSummary: `GET /api/v1/audit/{events,filters,events/${firstId}} • 200 (${ms}ms)`,
+        };
+      },
+    },
+    {
+      id: 'p4-audit-csv',
+      phase: 4,
+      title: 'Streaming Audit CSV Export Verification',
+      route: '/audit',
+      run: async () => {
+        const start = performance.now();
+        const resp = await fetch('/api/v1/audit/export.csv?limit=50', {
+          credentials: 'include',
+        });
+        const ms = Math.round(performance.now() - start);
+        if (!resp.ok) {
+          throw new Error(`Audit CSV export returned HTTP ${resp.status}`);
+        }
+        const contentType = resp.headers.get('Content-Type') ?? '';
+        if (!contentType.toLowerCase().includes('text/csv')) {
+          throw new Error(`Expected text/csv Content-Type, got "${contentType}"`);
+        }
+        const csvText = await resp.text();
+        const firstLine = csvText.split(/\r?\n/)[0] ?? '';
+        if (!firstLine.includes(',') || firstLine.trim().length < 10) {
+          throw new Error(`Invalid CSV header line: "${firstLine}"`);
+        }
+        const rowCount = Math.max(0, csvText.trim().split(/\r?\n/).length - 1);
+        return {
+          detail: `Streamed ${rowCount} CSV row(s) (${contentType.split(';')[0]}) — header: ${firstLine.slice(0, 60)}`,
+          apiSummary: `GET /api/v1/audit/export.csv • 200 (${ms}ms)`,
+        };
+      },
+    },
+    {
+      id: 'p4-audit-rbac',
+      phase: 4,
+      title: 'Audit Trail RBAC Enforcement (EMPLOYEE 403 -> Restore ADMIN)',
+      route: '/audit',
+      run: async (ctx) => {
+        let isLiveDev = ctx.getShared<boolean>('liveDevBackend');
+        if (!isLiveDev) {
+          const statusResp = await fetch('/api/v1/dev/status', { credentials: 'include' });
+          if (statusResp.ok) {
+            const body = (await statusResp.json().catch(() => null)) as { devMode?: boolean } | null;
+            isLiveDev = Boolean(body?.devMode);
+            if (isLiveDev) ctx.setShared('liveDevBackend', true);
+          }
+        }
+        if (!isLiveDev) {
+          return {
+            detail: 'Skipped multi-user RBAC audit check in mocked/non-dev environment',
+            skipped: true,
+          };
+        }
+        const original = ctx.getShared<UserProfile>('me') ?? ctx.currentUser;
+        const start = performance.now();
+        try {
+          await logoutCurrent();
+          const prodUser = await loginAs('production@sarvbiolabs.com', DEV_SEED_PASSWORD);
+          if (prodUser.groupCode !== 'EMPLOYEE') {
+            throw new Error(`Expected EMPLOYEE for production, got ${prodUser.groupCode}`);
+          }
+          const auditResp = await fetch('/api/v1/audit/events', { credentials: 'include' });
+          if (auditResp.status !== 403) {
+            throw new Error(`RBAC breach: EMPLOYEE received HTTP ${auditResp.status} on /api/v1/audit/events`);
+          }
+          await logoutCurrent();
+          await loginAs(original?.email ?? 'itsupport@sarvbiolabs.com', DEV_SEED_PASSWORD);
+        } finally {
+          const check = await fetch('/api/v1/auth/me', { credentials: 'include' });
+          if (!check.ok) {
+            await loginAs('itsupport@sarvbiolabs.com', DEV_SEED_PASSWORD).catch(() => undefined);
+          }
+        }
+        const ms = Math.round(performance.now() - start);
+        return {
+          detail: 'EMPLOYEE cleanly blocked (HTTP 403) from /api/v1/audit/events & ADMIN session restored',
+          apiSummary: `GET /api/v1/audit/events (EMPLOYEE) • 403 OK (${ms}ms)`,
+        };
+      },
+    },
+    {
+      id: 'p4-ui-audit-and-print',
+      phase: 4,
+      title: 'Live UI: /audit Explorer & /batches Print Center Buttons',
       route: '/batches',
       run: async (ctx) => {
-        const { data: batches, ms } = await timedFetch<BatchSummary[]>('/api/v1/batches');
-        const printable =
-          batches.find((b) => b.status === 3 || b.status === 4) ??
-          batches.find((b) => b.status === 2);
-        if (!printable) {
-          throw new Error(
-            'No For-QA (2) or Approved (3) batch found. Click "Seed Dev Data" on Dashboard first.',
-          );
-        }
-        ctx.setShared('p3Batch', printable);
-        return {
-          detail: `Selected batch ${printable.batchNo} (status ${printable.status}) for Print & QR verification`,
-          apiSummary: `GET /api/v1/batches • 200 (${ms}ms)`,
-        };
-      },
-    },
-    {
-      id: 'p3-print-center',
-      phase: 3,
-      title: 'Controlled Print Center & F/QA/058/02-02 Preview',
-      route: '/batches/$batchId/print',
-      run: async (ctx) => {
-        const batch = ctx.getShared<BatchSummary>('p3Batch');
-        if (!batch) throw new Error('Target batch missing.');
-        await ctx.navigate(`/batches/${batch.id}/print`);
+        await ctx.navigate('/audit');
         await ctx.wait(550);
-        const { data: events, ms } = await timedFetch<PrintEvent[]>(
-          `/api/v1/batches/${batch.id}/print-events`,
-        );
-        await ctx.highlight('h1', 'Controlled Print Center');
-        ctx.assertNoOverflow();
-        return {
-          detail: `Print Center rendered (${events.length} historical print event(s)), zero overflow`,
-          apiSummary: `GET /api/v1/batches/${batch.id}/print-events • 200 (${ms}ms)`,
-        };
-      },
-    },
-    {
-      id: 'p3-qr-payloads',
-      phase: 3,
-      title: 'Ed25519 Signed 14-Field QR Payloads',
-      route: '/batches/$batchId/print',
-      run: async (ctx) => {
-        const batch = ctx.getShared<BatchSummary>('p3Batch');
-        if (!batch) throw new Error('Target batch missing.');
-        const { data: payloads, ms } = await timedFetch<ContainerQrPayload[]>(
-          `/api/v1/batches/${batch.id}/qr-payloads`,
-        );
-        if (payloads.length === 0) {
-          throw new Error('No active container QR payloads returned.');
-        }
-        const first = payloads[0];
-        if (!first.qrPayload.includes('VER=2|SIG=')) {
-          throw new Error('QR payload missing VER=2|SIG= Ed25519 signature marker.');
-        }
-        ctx.setShared('p3QrFirst', first);
-        return {
-          detail: `Verified ${payloads.length} signed payload(s) (keyId: ${first.qrKeyId}, SSCC: ${first.sscc})`,
-          apiSummary: `GET /api/v1/batches/${batch.id}/qr-payloads • 200 (${ms}ms)`,
-        };
-      },
-    },
-    {
-      id: 'p3-specimen-pdf-zpl',
-      phase: 3,
-      title: 'Generate SPECIMEN Label PDF & Zebra ZPL',
-      route: '/batches/$batchId/print',
-      run: async (ctx) => {
-        const batch = ctx.getShared<BatchSummary>('p3Batch');
-        if (!batch) throw new Error('Target batch missing.');
-        const start = performance.now();
-        const pdfResp = await rawPostJson(`/api/v1/batches/${batch.id}/print-events`, {
-          printType: 'LABEL_PDF',
-          specimenCopy: true,
-        });
-        if (!pdfResp.ok) {
-          throw new Error(`SPECIMEN Label PDF failed with HTTP ${pdfResp.status}`);
-        }
-        const pdfBytes = (await pdfResp.arrayBuffer()).byteLength;
-        const watermark = pdfResp.headers.get('X-Watermark') ?? 'SPECIMEN';
-
-        const zplResp = await rawPostJson(`/api/v1/batches/${batch.id}/print-events`, {
-          printType: 'LABEL_ZPL',
-          specimenCopy: true,
-        });
-        if (!zplResp.ok) {
-          throw new Error(`SPECIMEN Zebra ZPL failed with HTTP ${zplResp.status}`);
-        }
-        const zplText = await zplResp.text();
-        if (!zplText.includes('^XA') || !zplText.includes('^XZ')) {
-          throw new Error('Generated ZPL payload missing ^XA...^XZ envelope.');
-        }
-        const ms = Math.round(performance.now() - start);
-        return {
-          detail: `PDF (${(pdfBytes / 1024).toFixed(1)} KB, ${watermark}) & Zebra ZPL (${zplText.length} chars) verified`,
-          apiSummary: `POST /api/v1/batches/${batch.id}/print-events (×2 SPECIMEN) • 200 (${ms}ms)`,
-        };
-      },
-    },
-    {
-      id: 'p3-tamper-rejection',
-      phase: 3,
-      title: 'Cryptographic Tamper Detection (Invalid Signature)',
-      route: '/batches/$batchId/scan',
-      run: async (ctx) => {
-        const batch = ctx.getShared<BatchSummary>('p3Batch');
-        const qr = ctx.getShared<ContainerQrPayload>('p3QrFirst');
-        if (!batch || !qr) throw new Error('Missing signed QR payload.');
-        const tampered = qr.qrPayload.replace(/\|SIG=.+$/, '|SIG=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA');
-        const start = performance.now();
-        const res = await apiFetch<QrVerification>(`/api/v1/batches/${batch.id}/verify-qr`, {
-          method: 'POST',
-          body: JSON.stringify({ qrPayload: tampered }),
-        });
-        const ms = Math.round(performance.now() - start);
-        if (res.signatureValid) {
-          throw new Error('SECURITY FAILURE: Tampered Ed25519 signature was accepted!');
-        }
-        return {
-          detail: `Tampered payload cleanly rejected (matchStatus=${res.matchStatus}, signatureValid=false)`,
-          apiSummary: `POST /api/v1/batches/${batch.id}/verify-qr (tampered) • REJECTED (${ms}ms)`,
-        };
-      },
-    },
-    {
-      id: 'p3-scanner-and-verify',
-      phase: 3,
-      title: 'Authentic QR Scanner & Public /verify Certificate',
-      route: '/verify/$sscc',
-      run: async (ctx) => {
-        const batch = ctx.getShared<BatchSummary>('p3Batch');
-        const qr = ctx.getShared<ContainerQrPayload>('p3QrFirst');
-        if (!batch || !qr) throw new Error('Missing signed QR payload from prior step.');
-
-        await ctx.navigate(`/batches/${batch.id}/scan`);
-        await ctx.wait(450);
+        await ctx.highlight('h1', 'Immutable Audit Trail');
         ctx.assertNoOverflow();
 
-        const start = performance.now();
-        const verifyRes = await apiFetch<QrVerification>(
-          `/api/v1/batches/${batch.id}/verify-qr`,
-          {
-            method: 'POST',
-            body: JSON.stringify({ qrPayload: qr.qrPayload }),
-          },
-        );
-        if (!verifyRes.signatureValid || verifyRes.matchStatus !== 'MATCHED') {
-          throw new Error(
-            `Ed25519 verification failed: status=${verifyRes.matchStatus}, sigValid=${verifyRes.signatureValid}`,
-          );
-        }
-
-        const pubRes = await apiFetch<PublicVerifyResponse>(
-          `/api/v1/public/verify/${encodeURIComponent(qr.sscc)}?s=${encodeURIComponent(qr.qrSignatureB64url)}`,
-        );
-        if (!pubRes.valid || pubRes.status !== 'AUTHENTIC') {
-          throw new Error(`Public verify returned ${pubRes.status}`);
-        }
-
-        await ctx.navigate(
-          `/verify/${encodeURIComponent(qr.sscc)}?s=${encodeURIComponent(qr.qrSignatureB64url)}`,
-        );
-        await ctx.wait(700);
-        await ctx.highlight('main', 'Public Regulator Certificate');
+        await ctx.navigate('/batches');
+        await ctx.wait(550);
         ctx.assertNoOverflow();
-        const ms = Math.round(performance.now() - start);
+
+        const printLinks = Array.from(document.querySelectorAll('a[href*="/print"]')).filter(
+          (el) => (el as HTMLElement).offsetParent !== null,
+        );
+        if (printLinks.length === 0) {
+          throw new Error('Expected visible Print Center shortcut link(s) for Approved/Verified batches on /batches.');
+        }
+        await ctx.highlight('a[href*="/print"]', 'Direct Print Center Shortcut');
         return {
-          detail: `Cryptographic Ed25519 match CONFIRMED for SSCC ${qr.sscc} on scanner & public /verify portal`,
-          apiSummary: `POST /verify-qr + GET /public/verify/${qr.sscc} • AUTHENTIC (${ms}ms)`,
+          detail: `/audit rendered cleanly & ${printLinks.length} visible Print Center shortcut(s) confirmed on /batches`,
+          apiSummary: 'UI routes /audit + /batches • Zero overflow',
         };
       },
     },

@@ -47,12 +47,14 @@ export function LiveTestRunnerHud() {
 
   const scopeTitle =
     activeScope === 'full'
-      ? 'Full Suite (Phase 1 → 3)'
+      ? 'Full Suite (Phase 1 → 4)'
       : activeScope === 'phase1'
         ? 'Phase 1 Live Test'
         : activeScope === 'phase2'
           ? 'Phase 2 Live Test'
-          : 'Phase 3 Live Test';
+          : activeScope === 'phase3'
+            ? 'Phase 3 Live Test'
+            : 'Phase 4 Live Test';
 
   return (
     <aside
