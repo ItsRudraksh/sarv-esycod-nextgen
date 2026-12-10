@@ -9,16 +9,20 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
 import tools.jackson.databind.json.JsonMapper;
 
 @Configuration
@@ -27,6 +31,9 @@ public class SecurityConfig {
 
     @Value("${esycod.security.csrf-cookie-secure:true}")
     private boolean csrfCookieSecure;
+
+    @Value("${esycod.security.hsts-enabled:false}")
+    private boolean hstsEnabled;
 
     @Bean
     SecurityContextRepository securityContextRepository() {
@@ -45,6 +52,25 @@ public class SecurityConfig {
                 .sameSite("Lax"));
 
         return http
+                .headers(headers -> {
+                    headers.contentTypeOptions(Customizer.withDefaults());
+                    headers.frameOptions(frame -> frame.deny());
+                    headers.referrerPolicy(ref -> ref.policy(
+                            ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN));
+                    headers.addHeaderWriter(new StaticHeadersWriter(
+                            "Permissions-Policy",
+                            "camera=(self), microphone=(), geolocation=(), payment=()"));
+                    headers.contentSecurityPolicy(csp -> csp.policyDirectives(
+                            "default-src 'none'; frame-ancestors 'none'"));
+                    if (hstsEnabled) {
+                        headers.httpStrictTransportSecurity(hsts -> hsts
+                                .includeSubDomains(true)
+                                .preload(true)
+                                .maxAgeInSeconds(63072000));
+                    } else {
+                        headers.httpStrictTransportSecurity(HeadersConfigurer.HstsConfig::disable);
+                    }
+                })
                 .csrf(csrf -> csrf
                         .spa()
                         .csrfTokenRepository(csrfRepo))

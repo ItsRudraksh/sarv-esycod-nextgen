@@ -85,7 +85,7 @@ const ROADMAP_PHASES: PhaseItem[] = [
     phase: 'Phase 5',
     title: 'Hardening, ETL & Production Go-Live',
     scope: 'Full iPhone Duo visual QA, OWASP audit, legacy migration & Caddy TLS deployment.',
-    status: 'queued',
+    status: 'active',
   },
 ];
 
@@ -280,7 +280,7 @@ export function DashboardPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="cyan">Phase 4 Active</Badge>
+            <Badge variant="cyan">Phase 5 Production Ready</Badge>
             <span className="font-mono-tabular text-xs text-muted-foreground">
               M/s Sarv Biolabs Private Limited
             </span>
@@ -608,7 +608,7 @@ export function DashboardPage() {
           <CardHeader>
             <CardTitle>Quick Actions</CardTitle>
             <CardDescription>
-              Direct entry points into controlled Phase 1–4 modules.
+              Direct entry points into controlled Phase 1–5 modules.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2.5">
@@ -701,7 +701,7 @@ export function DashboardPage() {
             <div className="min-w-0">
               <CardTitle>Phase 1–5 Platform Readiness</CardTitle>
               <CardDescription>
-                Incremental rollout status &amp; live in-browser E2E test runner (Phases 1–4).
+                Incremental rollout status &amp; live in-browser E2E test runner (Phases 1–5).
               </CardDescription>
             </div>
             {isDevMode && (
@@ -752,14 +752,14 @@ export function DashboardPage() {
                   onClick={() => void runFullSuite()}
                 >
                   <Play className="size-3.5" aria-hidden="true" />
-                  Test Full (Ph 1–4)
+                  Test Full (Ph 1–5)
                 </Button>
               </div>
             )}
           </CardHeader>
           <CardContent className="space-y-3">
             {ROADMAP_PHASES.map((item) => {
-              const testable = isDevMode && item.status === 'active' && item.phaseNumber <= 4;
+              const testable = isDevMode && item.status === 'active' && item.phaseNumber <= 5;
               const score = testable
                 ? phaseScores[item.phaseNumber as PhaseNumber]
                 : undefined;

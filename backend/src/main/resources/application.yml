@@ -18,13 +18,14 @@ spring:
     enabled: true
     baseline-on-migrate: false
     locations: classpath:db/migration
+  web:
+    error:
+      include-stacktrace: never
+      include-message: never
 
 server:
   port: 8080
   shutdown: graceful
-  error:
-    include-stacktrace: never
-    include-message: never
   servlet:
     session:
       timeout: 2h

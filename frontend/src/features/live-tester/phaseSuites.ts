@@ -18,7 +18,7 @@ import type {
   UserProfile,
 } from '../../lib/types';
 
-export type PhaseNumber = 1 | 2 | 3 | 4;
+export type PhaseNumber = 1 | 2 | 3 | 4 | 5;
 
 export interface LiveStepContext {
   navigate: (to: string) => Promise<void>;
@@ -622,8 +622,8 @@ export function buildPhaseSteps(phase: PhaseNumber): LiveTestStepDefinition[] {
     ];
   }
 
-  // Phase 4
-  return [
+  if (phase === 4) {
+    return [
     {
       id: 'p4-dashboard-bento',
       phase: 4,
@@ -803,7 +803,134 @@ export function buildPhaseSteps(phase: PhaseNumber): LiveTestStepDefinition[] {
         };
       },
     },
-  ];
+    ];
+  }
+
+  // Phase 5 (strictly dev-only via import.meta.env.DEV)
+  return phase5Suite;
 }
+
+export const phase5Suite: LiveTestStepDefinition[] = import.meta.env.DEV
+  ? [
+      {
+        id: 'p5-owasp-headers',
+        phase: 5,
+        title: 'OWASP Security Headers on /api/v1/health',
+        route: '/',
+        run: async () => {
+          const start = performance.now();
+          const resp = await fetch('/api/v1/health', { credentials: 'include' });
+          const ms = Math.round(performance.now() - start);
+          if (!resp.ok) {
+            throw new Error(`Health endpoint returned HTTP ${resp.status}`);
+          }
+          const xcto = resp.headers.get('x-content-type-options')?.trim().toLowerCase();
+          const xfo = resp.headers.get('x-frame-options')?.trim().toUpperCase();
+          const rp = resp.headers.get('referrer-policy')?.trim();
+          const pp = resp.headers.get('permissions-policy')?.trim();
+          const csp = resp.headers.get('content-security-policy')?.trim();
+
+          const issues: string[] = [];
+          if (xcto !== 'nosniff') issues.push(`x-content-type-options=${xcto ?? 'missing'}`);
+          if (xfo !== 'DENY') issues.push(`x-frame-options=${xfo ?? 'missing'}`);
+          if (!rp) issues.push('referrer-policy=missing');
+          if (!pp) issues.push('permissions-policy=missing');
+          if (!csp) issues.push('content-security-policy=missing');
+
+          if (issues.length > 0) {
+            throw new Error(`OWASP header check failed: ${issues.join(', ')}`);
+          }
+          return {
+            detail: 'All 5 OWASP headers verified (nosniff, DENY, Referrer-Policy, Permissions-Policy, CSP)',
+            apiSummary: `GET /api/v1/health • 200 OWASP OK (${ms}ms)`,
+          };
+        },
+      },
+      {
+        id: 'p5-rfc9457-no-leak',
+        phase: 5,
+        title: 'RFC 9457 ProblemDetail 404 & Zero Stack-Trace Leak',
+        route: '/',
+        run: async () => {
+          const start = performance.now();
+          const resp = await fetch('/api/v1/batches/99999999', { credentials: 'include' });
+          const ms = Math.round(performance.now() - start);
+          if (resp.status !== 404) {
+            throw new Error(`Expected HTTP 404 for nonexistent batch, got HTTP ${resp.status}`);
+          }
+          const body = await resp.text();
+          if (body.includes('java.lang.') || body.includes('at com.esycod.')) {
+            throw new Error('SECURITY FAILURE: Stack trace leaked in 404 error response.');
+          }
+          let parsed: { title?: unknown; detail?: unknown };
+          try {
+            parsed = JSON.parse(body) as { title?: unknown; detail?: unknown };
+          } catch {
+            throw new Error('404 response is not valid RFC 9457 ProblemDetail JSON.');
+          }
+          if (
+            typeof parsed.title !== 'string' ||
+            parsed.title.trim().length === 0 ||
+            typeof parsed.detail !== 'string' ||
+            parsed.detail.trim().length === 0
+          ) {
+            throw new Error('RFC 9457 ProblemDetail missing required title or detail fields.');
+          }
+          return {
+            detail: `HTTP 404 ProblemDetail verified ("${parsed.title}") with zero stack-trace leakage`,
+            apiSummary: `GET /api/v1/batches/99999999 • 404 RFC 9457 OK (${ms}ms)`,
+          };
+        },
+      },
+      {
+        id: 'p5-xss-dom-clean',
+        phase: 5,
+        title: 'XSS Product Payload Sanitization & DOM Script Check',
+        route: '/products',
+        run: async () => {
+          const { data: products, ms } = await timedFetch<Product[]>('/api/v1/products');
+          const rawHtmlPattern = /<script|<\/?[a-z][\s\S]*?>/i;
+          const tainted = products.find((p) => rawHtmlPattern.test(p.name ?? ''));
+          if (tainted) {
+            throw new Error(`Potential XSS/raw HTML found in product name: "${tainted.name}"`);
+          }
+          const injectedScripts = document.querySelectorAll('script[data-injected]').length;
+          if (injectedScripts !== 0) {
+            throw new Error(`Detected ${injectedScripts} injected script[data-injected] node(s) in DOM.`);
+          }
+          return {
+            detail: `Verified ${products.length} product name(s) free of <script>/raw HTML & 0 injected DOM scripts`,
+            apiSummary: `GET /api/v1/products • XSS Clean (${ms}ms)`,
+          };
+        },
+      },
+      {
+        id: 'p5-viewport-overflow-sweep',
+        phase: 5,
+        title: 'Multi-Route Viewport Horizontal Overflow Sweep',
+        route: '/',
+        run: async (ctx) => {
+          const sweepRoutes = ['/', '/batches', '/products', '/audit'] as const;
+          for (const route of sweepRoutes) {
+            await ctx.navigate(route);
+            await ctx.wait(400);
+            const { scrollWidth, clientWidth } = document.documentElement;
+            if (scrollWidth > clientWidth) {
+              throw new Error(
+                `Horizontal overflow on ${route} (scrollWidth=${scrollWidth}px > clientWidth=${clientWidth}px).`,
+              );
+            }
+            ctx.assertNoOverflow();
+          }
+          await ctx.navigate('/');
+          await ctx.wait(300);
+          return {
+            detail: `Zero horizontal overflow across ${sweepRoutes.join(', ')} (returned cleanly to /)`,
+            apiSummary: 'UI sweep /, /batches, /products, /audit • 0 overflow',
+          };
+        },
+      },
+    ]
+  : [];
 
 export type AnyAppRouter = Router<any, any>;

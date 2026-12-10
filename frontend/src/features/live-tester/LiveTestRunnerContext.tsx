@@ -37,7 +37,7 @@ export interface PhaseScorecard {
   ranAt: string;
 }
 
-export type TestScope = 'phase1' | 'phase2' | 'phase3' | 'phase4' | 'full';
+export type TestScope = 'phase1' | 'phase2' | 'phase3' | 'phase4' | 'phase5' | 'full';
 
 interface LiveTestRunnerContextValue {
   isOpen: boolean;
@@ -319,12 +319,8 @@ export function LiveTestRunnerProvider({ children }: { children: ReactNode }) {
   );
 
   const runFullSuite = useCallback(async () => {
-    const allSteps = [
-      ...buildPhaseSteps(1),
-      ...buildPhaseSteps(2),
-      ...buildPhaseSteps(3),
-      ...buildPhaseSteps(4),
-    ];
+    const phases: PhaseNumber[] = [1, 2, 3, 4, 5];
+    const allSteps = phases.flatMap((phase) => buildPhaseSteps(phase));
     await executeSteps('full', allSteps);
   }, [executeSteps]);
 

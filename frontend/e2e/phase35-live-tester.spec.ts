@@ -73,7 +73,7 @@ test.describe('Phase 3.5 Live In-Browser Phase Test Runner', () => {
     await mockPhase1Apis(page);
 
     await page.goto('/');
-    await expect(page.getByRole('button', { name: /test full \(ph 1–[34]\)/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /test full \(ph 1–[345]\)/i })).toBeVisible();
     const p1Btn = page.getByRole('button', { name: 'Test Phase 1' });
     await expect(p1Btn).toBeVisible();
 

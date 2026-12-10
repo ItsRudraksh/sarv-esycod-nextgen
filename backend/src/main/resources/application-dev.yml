@@ -1,6 +1,7 @@
 esycod:
   security:
     csrf-cookie-secure: false
+    hsts-enabled: false
   qr:
     # Deterministic dev-only Ed25519 keypair so signed QR codes survive local restarts.
     # NEVER use these keys in production; prod MUST set ESYCOD_QR_PRIVATE_KEY_B64 & ESYCOD_QR_PUBLIC_KEY_B64.
