@@ -33,11 +33,11 @@ export function NotFoundPage() {
 
       <main className="flex flex-1 items-center justify-center px-4 py-12">
         <Card className="w-full max-w-md border-border shadow-sm">
-          <CardHeader className="items-center text-center">
-            <div className="mb-2 flex size-14 items-center justify-center rounded-2xl bg-sarv-cyan-soft text-primary">
+          <CardHeader className="flex flex-col items-center gap-2 text-center">
+            <div className="mb-1 flex size-14 items-center justify-center rounded-2xl bg-sarv-cyan-soft text-primary">
               <Compass className="size-7" aria-hidden="true" />
             </div>
-            <Badge variant="cyan" className="mb-1 font-mono-tabular">
+            <Badge variant="cyan" className="font-mono-tabular">
               Error 404
             </Badge>
             <CardTitle className="text-2xl font-bold tracking-tight">

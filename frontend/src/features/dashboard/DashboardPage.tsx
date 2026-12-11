@@ -565,12 +565,15 @@ export function DashboardPage() {
                         <span className="truncate text-xs font-bold text-foreground">
                           {sig.actorName}
                         </span>
-                        <Badge variant="success" className="text-[10px]">
-                          {sig.meaning}
+                        <Badge variant="success" className="max-w-full truncate text-[10px]">
+                          {sig.actionType}
                         </Badge>
                       </div>
-                      <p className="truncate font-mono-tabular text-[11px] text-muted-foreground">
-                        {sig.entityType} #{sig.entityId} • {sig.actionType}
+                      <p className="break-words text-[11px] leading-snug text-muted-foreground">
+                        {sig.meaning}
+                      </p>
+                      <p className="truncate font-mono-tabular text-[10px] text-muted-foreground">
+                        {sig.entityType} #{sig.entityId}
                       </p>
                     </div>
                     <span className="shrink-0 font-mono-tabular text-[10px] text-muted-foreground">

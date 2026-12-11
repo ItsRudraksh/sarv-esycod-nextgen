@@ -361,7 +361,7 @@ export function ProductsPage() {
   });
 
   return (
-    <div className="@container space-y-6">
+    <div className="@container min-w-0 space-y-6 overflow-x-hidden">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
@@ -408,7 +408,7 @@ export function ProductsPage() {
       )}
 
       {/* Desktop / Tablet TanStack Table (>= 640px) */}
-      <div className="hidden overflow-x-auto rounded-xl border border-border bg-card sm:block">
+      <div className="hidden max-w-full overflow-x-auto rounded-xl border border-border bg-card sm:block">
         <table className="w-full border-collapse text-left text-sm">
           <thead>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -419,7 +419,7 @@ export function ProductsPage() {
                 {headerGroup.headers.map((header) => {
                   const canSort = header.column.getCanSort();
                   return (
-                    <th key={header.id} className="px-4 py-3">
+                    <th key={header.id} className="px-3 py-3 lg:px-4">
                       {header.isPlaceholder ? null : canSort ? (
                         <button
                           type="button"
@@ -477,7 +477,7 @@ export function ProductsPage() {
               table.getRowModel().rows.map((row) => (
                 <tr key={row.id} className="hover:bg-surface/60">
                   {row.getVisibleCells().map((cell) => (
-                    <td key={cell.id} className="px-4 py-3.5 align-top">
+                    <td key={cell.id} className="px-3 py-3.5 align-top lg:px-4">
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </td>
                   ))}

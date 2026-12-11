@@ -81,14 +81,16 @@ export function PublicVerifyPage() {
         {data && (
           <Card
             className={
-              data.valid ? "border-success/40" : "border-destructive/40"
+              data.valid
+                ? "gap-0 overflow-hidden border-success/40 py-0"
+                : "gap-0 overflow-hidden border-destructive/40 py-0"
             }
           >
             <CardHeader
               className={
                 data.valid
-                  ? "rounded-t-xl border-b border-success/20 bg-success-soft/60"
-                  : "rounded-t-xl border-b border-destructive/20 bg-destructive-soft/60"
+                  ? "border-b border-success/20 bg-success-soft/60 py-5"
+                  : "border-b border-destructive/20 bg-destructive-soft/60 py-5"
               }
             >
               <div className="flex items-start gap-3">
@@ -112,7 +114,7 @@ export function PublicVerifyPage() {
               </div>
             </CardHeader>
 
-            <CardContent className="grid gap-4 pt-5 text-sm sm:grid-cols-2">
+            <CardContent className="grid gap-4 py-6 text-sm sm:grid-cols-2">
               <div>
                 <p className="text-xs text-muted-foreground">Container Code (SSCC)</p>
                 <p className="font-mono-tabular font-semibold text-primary">

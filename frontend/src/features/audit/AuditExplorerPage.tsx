@@ -230,7 +230,7 @@ export function AuditExplorerPage() {
       <Card className="min-w-0 overflow-hidden">
         <CardContent className="space-y-3 pt-4">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-12">
-            <div className="relative lg:col-span-4">
+            <div className="relative lg:col-span-3">
               <Search
                 className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
@@ -301,7 +301,7 @@ export function AuditExplorerPage() {
               </datalist>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 lg:col-span-2">
+            <div className="grid grid-cols-2 gap-2 lg:col-span-3">
               <Input
                 type="date"
                 value={fromDate}
