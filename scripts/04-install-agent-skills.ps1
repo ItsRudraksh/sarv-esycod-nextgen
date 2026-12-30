@@ -2,7 +2,7 @@
 <#
 .SYNOPSIS
     Installs curated, security-audited skills from skills.sh into the
-    ESYCOD NextGen repository for AI coding agents.
+    QPack repository for AI coding agents.
 .DESCRIPTION
     Uses the official `npx skills add` CLI to install verified frontend,
     TanStack, shadcn/ui, Tailwind v4, Spring Boot, PostgreSQL, Playwright,

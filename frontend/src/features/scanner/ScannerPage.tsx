@@ -45,8 +45,8 @@ declare global {
   }
 }
 
-const FALLBACK_READER_ID = 'esycod-html5-qrcode-reader';
-const FILE_READER_ID = 'esycod-html5-qrcode-file';
+const FALLBACK_READER_ID = 'qpack-html5-qrcode-reader';
+const FILE_READER_ID = 'qpack-html5-qrcode-file';
 
 export function ScannerPage() {
   const params = useParams({ strict: false }) as { batchId?: string };

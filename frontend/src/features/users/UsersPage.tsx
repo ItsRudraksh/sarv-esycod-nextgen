@@ -420,7 +420,7 @@ export function UsersPage() {
                       </EmptyMedia>
                       <EmptyTitle>No user accounts found</EmptyTitle>
                       <EmptyDescription>
-                        Add staff accounts to grant access to ESYCOD.
+                        Add staff accounts to grant access to QPack.
                       </EmptyDescription>
                     </EmptyHeader>
                     <EmptyContent>

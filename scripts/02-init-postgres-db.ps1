@@ -2,10 +2,10 @@
 <#
 .SYNOPSIS
     Initializes the native Windows PostgreSQL 18 database and least-privilege
-    roles for ESYCOD NextGen (No Docker, No WSL).
+    roles for QPack (No Docker, No WSL).
 .DESCRIPTION
     1. Verifies the PostgreSQL Windows Service is running.
-    2. Creates the `esycod_app` application role and `esycod_dev` / `esycod_test` databases.
+    2. Creates the `qpack_app` application role and `qpack_dev` / `qpack_test` databases.
     3. Enables required extensions (`pgcrypto`, `citext`) and sets strict search_path.
     4. Writes a local `.env.local` file (git-ignored) for Spring Boot dev profile.
 #>
@@ -16,9 +16,9 @@ param(
     [string]$PgHost    = 'localhost',
     [int]   $PgPort    = 5432,
     [string]$AdminUser = 'postgres',
-    [string]$AppUser   = 'esycod_app',
-    [string]$DevDb     = 'esycod_dev',
-    [string]$TestDb    = 'esycod_test',
+    [string]$AppUser   = 'qpack_app',
+    [string]$DevDb     = 'qpack_dev',
+    [string]$TestDb    = 'qpack_test',
     [string]$EnvOutPath = '.\backend\.env.local'
 )
 
@@ -114,7 +114,7 @@ SPRING_PROFILES_ACTIVE=dev
 DB_URL=jdbc:postgresql://${PgHost}:${PgPort}/${DevDb}
 DB_USERNAME=${AppUser}
 DB_PASSWORD=${appPass}
-ESYCOD_QR_SIGNING_KEY_DEV=dev-only-replace-with-ed25519-pkcs8-in-prod
+QPACK_QR_SIGNING_KEY_DEV=dev-only-replace-with-ed25519-pkcs8-in-prod
 "@
 
 Set-Content -Path $EnvOutPath -Value $envContent -Encoding UTF8

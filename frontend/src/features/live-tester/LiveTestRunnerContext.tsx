@@ -95,7 +95,7 @@ export function LiveTestRunnerProvider({ children }: { children: ReactNode }) {
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = `esycod-live-test-${scopeLabel}-${new Date().toISOString().replace(/[:.]/g, '-')}.webm`;
+          a.download = `qpack-live-test-${scopeLabel}-${new Date().toISOString().replace(/[:.]/g, '-')}.webm`;
           document.body.appendChild(a);
           a.click();
           a.remove();
@@ -360,7 +360,7 @@ export function LiveTestRunnerProvider({ children }: { children: ReactNode }) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `esycod-live-test-report-${activeScope ?? 'run'}.json`;
+    a.download = `qpack-live-test-report-${activeScope ?? 'run'}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();

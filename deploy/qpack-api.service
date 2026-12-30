@@ -1,0 +1,41 @@
+[Unit]
+Description=QPack Spring Boot 4.2 API Service
+Documentation=https://qpack.sarvbiolabs.com
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=qpack
+Group=qpack
+WorkingDirectory=/opt/qpack/api
+EnvironmentFile=/etc/qpack/api.env
+ExecStart=/usr/bin/java \
+  -Xms512m -Xmx1536m \
+  -XX:+UseZGC \
+  -XX:+ExitOnOutOfMemoryError \
+  -Dspring.profiles.active=prod \
+  -Dserver.address=127.0.0.1 \
+  -Dserver.port=8080 \
+  -jar /opt/qpack/api/qpack-api-current.jar
+
+# Graceful shutdown & automatic recovery
+SuccessExitStatus=143
+TimeoutStopSec=30
+Restart=on-failure
+RestartSec=5s
+
+# Systemd Sandboxing & Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/qpack/uploads /var/log/qpack
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

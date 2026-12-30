@@ -6,8 +6,8 @@ import { test } from '@playwright/test';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT_ROOT = path.resolve(__dirname, '../audit-screenshots');
 
-const EMAIL = process.env.ESYCOD_E2E_EMAIL ?? 'itsupport@sarvbiolabs.com';
-const PASSWORD = process.env.ESYCOD_E2E_PASSWORD ?? 'SarvDev@2026!';
+const EMAIL = process.env.QPack_E2E_EMAIL ?? 'itsupport@sarvbiolabs.com';
+const PASSWORD = process.env.QPack_E2E_PASSWORD ?? 'SarvDev@2026!';
 
 const BREAKPOINTS = [
   { name: 'mobile', width: 382, height: 580 },

@@ -120,7 +120,7 @@ export function AppShell() {
                     <FlaskConical className="size-4" aria-hidden="true" />
                   </div>
                   <div>
-                    <SheetTitle>ESYCOD</SheetTitle>
+                    <SheetTitle>QPack</SheetTitle>
                     <SheetDescription>Sarv Biolabs</SheetDescription>
                   </div>
                 </div>
@@ -190,7 +190,7 @@ export function AppShell() {
               <FlaskConical className="size-4" aria-hidden="true" />
             </div>
             <span className="truncate text-sm font-extrabold tracking-tight text-foreground">
-              ESYCOD
+              QPack
             </span>
           </Link>
         </div>
@@ -250,7 +250,7 @@ export function AppShell() {
               )}
             >
               <p className="truncate text-sm font-extrabold tracking-tight text-foreground">
-                ESYCOD
+                QPack
               </p>
               <p className="truncate text-[11px] font-medium text-muted-foreground">
                 Sarv Biolabs

@@ -859,7 +859,7 @@ export const phase5Suite: LiveTestStepDefinition[] = import.meta.env.DEV
             throw new Error(`Expected HTTP 404 for nonexistent batch, got HTTP ${resp.status}`);
           }
           const body = await resp.text();
-          if (body.includes('java.lang.') || body.includes('at com.esycod.')) {
+          if (body.includes('java.lang.') || body.includes('at com.qpack.')) {
             throw new Error('SECURITY FAILURE: Stack trace leaked in 404 error response.');
           }
           let parsed: { title?: unknown; detail?: unknown };

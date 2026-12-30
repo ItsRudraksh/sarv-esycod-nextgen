@@ -1,25 +1,25 @@
 #!/usr/bin/env bash
-# ESYCOD NextGen Production Deployment Script for Hostinger Ubuntu 24.04/26.04 LTS
+# QPack Production Deployment Script for Hostinger Ubuntu 24.04/26.04 LTS
 # Usage:
-#   sudo ./deploy/deploy-hostinger.sh [path/to/esycod-api.jar] [path/to/frontend/dist] [path/to/Caddyfile]
+#   sudo ./deploy/deploy-hostinger.sh [path/to/qpack-api.jar] [path/to/frontend/dist] [path/to/Caddyfile]
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-JAR_SOURCE="${1:-${REPO_ROOT}/backend/target/esycod-api-0.0.1-SNAPSHOT.jar}"
+JAR_SOURCE="${1:-${REPO_ROOT}/backend/target/qpack-api-0.0.1-SNAPSHOT.jar}"
 FRONTEND_DIST_SOURCE="${2:-${REPO_ROOT}/frontend/dist}"
 CADDYFILE_SOURCE="${3:-${SCRIPT_DIR}/Caddyfile}"
 
-APP_DIR="/opt/esycod/api"
-CURRENT_JAR="${APP_DIR}/esycod-api-current.jar"
-BACKUP_DIR="/opt/esycod/backups"
-WEB_DIST_DIR="/var/www/esycod-web/dist"
+APP_DIR="/opt/qpack/api"
+CURRENT_JAR="${APP_DIR}/qpack-api-current.jar"
+BACKUP_DIR="/opt/qpack/backups"
+WEB_DIST_DIR="/var/www/qpack-web/dist"
 CADDYFILE_DEST="/etc/caddy/Caddyfile"
-SERVICE_NAME="esycod-api.service"
-SERVICE_USER="esycod"
-SERVICE_GROUP="esycod"
+SERVICE_NAME="qpack-api.service"
+SERVICE_USER="qpack"
+SERVICE_GROUP="qpack"
 HEALTH_URL="http://127.0.0.1:8080/actuator/health/readiness"
 MAX_WAIT_SECONDS=60
 TIMESTAMP="$(date -u +%Y%m%dT%H%M%SZ)"
@@ -49,19 +49,19 @@ mkdir -p "${APP_DIR}" "${BACKUP_DIR}" "${WEB_DIST_DIR}"
 # 1. Back up current production JAR (if present)
 BACKUP_JAR=""
 if [[ -f "${CURRENT_JAR}" ]]; then
-    BACKUP_JAR="${BACKUP_DIR}/esycod-api-${TIMESTAMP}.jar"
+    BACKUP_JAR="${BACKUP_DIR}/qpack-api-${TIMESTAMP}.jar"
     log "Backing up current JAR to ${BACKUP_JAR}..."
     cp -p "${CURRENT_JAR}" "${BACKUP_JAR}"
 fi
 
-# 2. Atomically swap esycod-api-current.jar
-STAGED_JAR="${APP_DIR}/.esycod-api-${TIMESTAMP}.jar.tmp"
+# 2. Atomically swap qpack-api-current.jar
+STAGED_JAR="${APP_DIR}/.qpack-api-${TIMESTAMP}.jar.tmp"
 log "Staging new JAR ${JAR_SOURCE} -> ${STAGED_JAR}..."
 install -m 0640 -o "${SERVICE_USER}" -g "${SERVICE_GROUP}" "${JAR_SOURCE}" "${STAGED_JAR}"
 mv -f "${STAGED_JAR}" "${CURRENT_JAR}"
 log "Atomically swapped ${CURRENT_JAR}."
 
-# 3. Sync frontend/dist to /var/www/esycod-web/dist
+# 3. Sync frontend/dist to /var/www/qpack-web/dist
 log "Syncing frontend assets from ${FRONTEND_DIST_SOURCE} to ${WEB_DIST_DIR}..."
 rsync -a --delete "${FRONTEND_DIST_SOURCE}/" "${WEB_DIST_DIR}/"
 chown -R caddy:caddy "${WEB_DIST_DIR}" 2>/dev/null || true
@@ -74,7 +74,7 @@ caddy validate --config "${CADDYFILE_DEST}" --adapter caddyfile
 log "Reloading Caddy..."
 systemctl reload caddy
 
-# 5. Restart esycod-api.service
+# 5. Restart qpack-api.service
 log "Restarting ${SERVICE_NAME}..."
 systemctl restart "${SERVICE_NAME}"
 

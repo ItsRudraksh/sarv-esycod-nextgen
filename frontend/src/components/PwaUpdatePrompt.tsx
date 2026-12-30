@@ -21,7 +21,7 @@ export function PwaUpdatePrompt() {
   useEffect(() => {
     if (!needRefresh) return;
 
-    const toastId = toast.info("A new version of ESYCOD is ready", {
+    const toastId = toast.info("A new version of QPack is ready", {
       description: "Reload when you're ready to get the latest updates.",
       duration: Infinity,
       action: {

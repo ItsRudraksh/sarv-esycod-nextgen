@@ -130,7 +130,7 @@ export function LoginPage() {
                 Sarv Biolabs Private Limited
               </p>
               <p className="text-lg font-extrabold tracking-tight text-foreground">
-                ESYCOD
+                QPack
               </p>
             </div>
           </div>
@@ -197,7 +197,7 @@ export function LoginPage() {
                   Sarv Biolabs Private Limited
                 </p>
                 <h1 className="truncate text-lg font-extrabold tracking-tight text-foreground">
-                  ESYCOD
+                  QPack
                 </h1>
               </div>
             </div>
@@ -215,7 +215,7 @@ export function LoginPage() {
                 <span>Secure Staff Sign-In</span>
               </div>
               <h2 className="text-2xl font-extrabold tracking-tight text-foreground">
-                Sign in to ESYCOD
+                Sign in to QPack
               </h2>
               <p className="text-sm text-muted-foreground">
                 Enter your Sarv Biolabs work email and password.

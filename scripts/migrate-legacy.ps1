@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 <#
 .SYNOPSIS
-    Deterministic Legacy MySQL-to-PostgreSQL ETL Migration Script for ESYCOD NextGen.
+    Deterministic Legacy MySQL-to-PostgreSQL ETL Migration Script for QPack.
 
 .DESCRIPTION
     Native Windows 10/11 PowerShell 7+ ETL pipeline (zero Docker, zero WSL).
@@ -25,7 +25,7 @@
     Directory containing legacy MySQL CSV/JSON exports (products, batch_containers, activity_logs).
 
 .PARAMETER PgConnectionString
-    Optional PostgreSQL libpq connection string (e.g. "host=localhost port=5432 dbname=esycod_prod user=esycod_app").
+    Optional PostgreSQL libpq connection string (e.g. "host=localhost port=5432 dbname=qpack_prod user=qpack_app").
     Falls back to environment variables DB_HOST, DB_PORT, DB_NAME, DB_USERNAME, DB_PASSWORD.
 
 .PARAMETER ReportPath
@@ -152,8 +152,8 @@ function Resolve-PgConnectionArgs {
 
     $dbHost = if ($env:DB_HOST) { $env:DB_HOST } else { '127.0.0.1' }
     $dbPort = if ($env:DB_PORT) { $env:DB_PORT } else { '5432' }
-    $dbName = if ($env:DB_NAME) { $env:DB_NAME } else { 'esycod_prod' }
-    $dbUser = if ($env:DB_USERNAME) { $env:DB_USERNAME } else { 'esycod_app' }
+    $dbName = if ($env:DB_NAME) { $env:DB_NAME } else { 'qpack_prod' }
+    $dbUser = if ($env:DB_USERNAME) { $env:DB_USERNAME } else { 'qpack_app' }
 
     if ($env:DB_PASSWORD -and -not $env:PGPASSWORD) {
         $env:PGPASSWORD = $env:DB_PASSWORD
@@ -217,7 +217,7 @@ function Invoke-AuditEventsChunkedArchive {
         return [pscustomobject]$summary
     }
 
-    $tempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("esycod-audit-etl-" + [guid]::NewGuid().ToString('N'))
+    $tempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("qpack-audit-etl-" + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
 
     try {
@@ -321,7 +321,7 @@ function Invoke-AuditEventsChunkedArchive {
 $startedAtUtc = (Get-Date).ToUniversalTime().ToString('o')
 $modeLabel = if ($EffectiveDryRun) { 'DRY-RUN' } else { 'APPLY' }
 
-Write-Host "=== ESYCOD NextGen Legacy MySQL -> PostgreSQL ETL ($modeLabel) ===" -ForegroundColor Cyan
+Write-Host "=== QPack Legacy MySQL -> PostgreSQL ETL ($modeLabel) ===" -ForegroundColor Cyan
 
 if (-not $EffectiveDryRun) {
     if (-not (Get-Command psql -ErrorAction SilentlyContinue)) {

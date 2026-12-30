@@ -1,11 +1,11 @@
-# ESYCOD NextGen — Repository Constitution (`AGENTS.md`)
+# QPack — Repository Constitution (`AGENTS.md`)
 
 All AI coding agents working on this repository MUST follow these non-negotiable engineering, security, and compliance rules.
 
 ## 1. Environment & Platform Rules (STRICT)
 - **Native Windows 10/11 Development ONLY**: NEVER generate `Dockerfile`, `docker-compose.yml`, Testcontainers, or WSL/bash-only dev scripts.
 - All developer automation scripts MUST be **PowerShell 7+ (`.ps1`)** with `#Requires -Version 7.0`.
-- Production runs on **Hostinger Ubuntu 24.04/26.04 LTS** with **Caddy 2.11.9** (`deploy/Caddyfile`) and native `systemd` (`deploy/esycod-api.service`).
+- Production runs on **Hostinger Ubuntu 24.04/26.04 LTS** with **Caddy 2.11.9** (`deploy/Caddyfile`) and native `systemd` (`deploy/qpack-api.service`).
 
 ## 2. Backend Rules (`backend/` — Java 25 LTS + Spring Boot 4.2.0)
 - **Persistence**: Hybrid **Spring Data JPA (Hibernate ORM 7)** for transactional writes/aggregates + **jOOQ 3.20+** for complex reporting/audit queries + **Flyway** for schema migrations.

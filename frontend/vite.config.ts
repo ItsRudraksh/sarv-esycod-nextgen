@@ -13,8 +13,8 @@ export default defineConfig({
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         id: '/',
-        name: 'ESYCOD NextGen — Sarv Biolabs',
-        short_name: 'ESYCOD',
+        name: 'QPack — Sarv Biolabs',
+        short_name: 'QPack',
         description:
           '21 CFR Part 11 pharmaceutical batch traceability, QA sign-off, and signed QR label control for M/s Sarv Biolabs Private Limited.',
         theme_color: '#0077A8',

@@ -1,5 +1,5 @@
 -- =============================================================================
--- ESYCOD NextGen — Phase 6 Flyway Migration
+-- QPack — Phase 6 Flyway Migration
 -- 1. Spring Session JDBC tables (PostgreSQL persistent HTTP sessions)
 -- 2. Complete 45-code ISO UOM seed (5 Active + 40 Inactive matching PDF §3.1/§9.2)
 -- =============================================================================

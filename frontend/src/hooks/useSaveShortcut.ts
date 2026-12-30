@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
 /**
- * Global Ctrl+S / Cmd+S keyboard shortcut for ESYCOD forms (PDF §7 & Drive Spec §2).
+ * Global Ctrl+S / Cmd+S keyboard shortcut for QPack forms (PDF §7 & Drive Spec §2).
  */
 export function useSaveShortcut(onSave: () => void, enabled = true) {
   useEffect(() => {

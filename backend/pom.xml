@@ -11,10 +11,10 @@
         <relativePath />
     </parent>
 
-    <groupId>com.esycod</groupId>
-    <artifactId>esycod-api</artifactId>
+    <groupId>com.qpack</groupId>
+    <artifactId>qpack-api</artifactId>
     <version>0.1.0-SNAPSHOT</version>
-    <name>ESYCOD NextGen API</name>
+    <name>QPack API</name>
     <description>Pharmaceutical QR Traceability &amp; 21 CFR Part 11 Batch Platform</description>
 
     <properties>

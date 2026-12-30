@@ -1,6 +1,6 @@
-# ESYCOD NextGen — Pharmaceutical API QR Traceability & 21 CFR Part 11 Platform
+# QPack — Pharmaceutical API QR Traceability & 21 CFR Part 11 Platform
 
-Modern enterprise rebuild of the ESYCOD API Batch & QR Traceability platform for **M/s Sarv Biolabs Private Limited** (Kala Amb, Himachal Pradesh, India — Drug Licence `S-MNB/08/07`). **Phases 0–5 Complete & Production Ready.**
+Modern enterprise rebuild of the QPack API Batch & QR Traceability platform for **M/s Sarv Biolabs Private Limited** (Kala Amb, Himachal Pradesh, India — Drug Licence `S-MNB/08/07`). **Phases 0–5 Complete & Production Ready.**
 
 ## Tech Stack (100% Native Windows 10/11 Dev — Zero Docker, Zero WSL)
 
@@ -10,7 +10,7 @@ Modern enterprise rebuild of the ESYCOD API Batch & QR Traceability platform for
 | **Database**   | PostgreSQL `18.0` (native Windows service `postgresql-x64-18`)                                                                                                                                                                              |
 | **Frontend**   | Node.js 24 LTS • pnpm 10 • Vite `8.4` • React `19.2` • TypeScript `5.8` • Tailwind CSS v4 (`@tailwindcss/vite`) • TanStack (`Router`, `Query`, `Table`, `Form`, `Virtual`) • shadcn/ui (`new-york`, Radix + CVA + `cmdk`) • `html5-qrcode`  |
 | **Testing**    | JUnit 5 + Spring Boot Test (`.\mvnw.cmd test`) • Playwright `1.59` across 6 viewports (iPhone Duo Outer/Inner/Split + Desktop) • Dev-Only In-Browser Live E2E Runner (Phases 1–5)                                                           |
-| **Production** | Hostinger Ubuntu 24.04/26.04 LTS • Caddy `2.11.9` (`deploy/Caddyfile`) • native `systemd` (`deploy/esycod-api.service`) • atomic release script (`deploy/deploy-hostinger.sh`)                                                              |
+| **Production** | Hostinger Ubuntu 24.04/26.04 LTS • Caddy `2.11.9` (`deploy/Caddyfile`) • native `systemd` (`deploy/qpack-api.service`) • atomic release script (`deploy/deploy-hostinger.sh`)                                                              |
 
 ## Key Capabilities (Phases 1–5 Complete)
 
@@ -22,14 +22,14 @@ Modern enterprise rebuild of the ESYCOD API Batch & QR Traceability platform for
   - Strict OWASP security headers (`X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Content-Security-Policy`, prod-only HSTS) and zero stack-trace RFC 9457 `ProblemDetail` enforcement.
   - Full 6-viewport Playwright visual & touch-target QA suite (`frontend/e2e/phase5-production-qa.spec.ts`).
   - Deterministic legacy MySQL-to-PostgreSQL ETL script (`scripts/migrate-legacy.ps1`) with `-DryRun` self-test & reconciliation reporting.
-  - Hostinger Ubuntu Caddy TLS 1.3 + `systemd` deployment bundle (`deploy/Caddyfile`, `deploy/esycod-api.service`, `deploy/api.env.example`, `deploy/deploy-hostinger.sh`).
+  - Hostinger Ubuntu Caddy TLS 1.3 + `systemd` deployment bundle (`deploy/Caddyfile`, `deploy/qpack-api.service`, `deploy/api.env.example`, `deploy/deploy-hostinger.sh`).
 
 ## Quick Start (Native Windows PowerShell 7+)
 
 ### 1. Start Backend (`dev` profile — auto-seeds users, checklists, products & 5-state batches)
 
 ```powershell
-cd C:\Coding\Sarv\esycod-nextgen\backend
+cd C:\Coding\Sarv\qpack-nextgen\backend
 Get-Content .env.local | Where-Object { $_ -and $_ -notmatch '^\s*#' } | ForEach-Object {
     $k, $v = $_.Split('=', 2)
     Set-Item "Env:$($k.Trim())" $v.Trim()
@@ -41,7 +41,7 @@ $env:SPRING_PROFILES_ACTIVE = "dev"
 ### 2. Start Frontend (`http://localhost:5173`)
 
 ```powershell
-cd C:\Coding\Sarv\esycod-nextgen\frontend
+cd C:\Coding\Sarv\qpack-nextgen\frontend
 pnpm install
 pnpm dev
 ```
@@ -50,26 +50,26 @@ pnpm dev
 
 ```powershell
 # 1. Backend unit, crypto, ZPL, JSONB diff, CSV sanitization & OWASP hardening tests
-cd C:\Coding\Sarv\esycod-nextgen\backend
+cd C:\Coding\Sarv\qpack-nextgen\backend
 .\mvnw.cmd test
 
 # 2. Frontend production build
-cd C:\Coding\Sarv\esycod-nextgen\frontend
+cd C:\Coding\Sarv\qpack-nextgen\frontend
 pnpm build
 
 # 3. Full 6-viewport Playwright responsive & E2E suites
 pnpm exec playwright test
 
 # 4. Legacy MySQL-to-PostgreSQL ETL dry-run self-test
-cd C:\Coding\Sarv\esycod-nextgen
+cd C:\Coding\Sarv\qpack-nextgen
 pwsh .\scripts\migrate-legacy.ps1 -DryRun
 ```
 
 ## Production Deployment (Hostinger Ubuntu 24.04/26.04 LTS)
 
-1. Copy `deploy/api.env.example` to `/etc/esycod/api.env` and populate production PostgreSQL & Ed25519 keys.
-2. Install `deploy/esycod-api.service` to `/etc/systemd/system/esycod-api.service` and `deploy/Caddyfile` to `/etc/caddy/Caddyfile`.
-3. Build `backend/target/esycod-api-*.jar` (`.\mvnw.cmd clean package -DskipTests`) and `frontend/dist` (`pnpm build`), upload to the server, and run `sudo ./deploy/deploy-hostinger.sh`.
+1. Copy `deploy/api.env.example` to `/etc/qpack/api.env` and populate production PostgreSQL & Ed25519 keys.
+2. Install `deploy/qpack-api.service` to `/etc/systemd/system/qpack-api.service` and `deploy/Caddyfile` to `/etc/caddy/Caddyfile`.
+3. Build `backend/target/qpack-api-*.jar` (`.\mvnw.cmd clean package -DskipTests`) and `frontend/dist` (`pnpm build`), upload to the server, and run `sudo ./deploy/deploy-hostinger.sh`.
 
 ## Project Documentation
 

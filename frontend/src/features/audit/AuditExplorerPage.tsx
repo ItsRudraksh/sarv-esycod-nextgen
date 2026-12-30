@@ -145,7 +145,7 @@ export function AuditExplorerPage() {
       const objectUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = objectUrl;
-      link.download = `esycod-audit-trail-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.download = `qpack-audit-trail-${new Date().toISOString().slice(0, 10)}.csv`;
       document.body.appendChild(link);
       link.click();
       link.remove();

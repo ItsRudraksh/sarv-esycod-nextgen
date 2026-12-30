@@ -7,7 +7,7 @@ server:
         http-only: true
         same-site: lax
 
-esycod:
+qpack:
   security:
     csrf-cookie-secure: true
     hsts-enabled: true

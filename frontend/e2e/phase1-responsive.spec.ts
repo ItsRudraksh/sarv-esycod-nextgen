@@ -18,7 +18,7 @@ test.describe('Phase 1 Responsive & iPhone Duo Smoke Suite', () => {
 
     await page.goto('/login');
 
-    await expect(page.getByRole('heading', { name: /sign in to esycod/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /sign in to qpack/i })).toBeVisible();
     await expect(page.getByLabel(/work email/i)).toBeVisible();
     await expect(page.getByLabel(/^password$/i)).toBeVisible();
 

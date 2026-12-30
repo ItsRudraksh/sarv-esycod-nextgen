@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 <#
 .SYNOPSIS
-    Installs all native Windows 10/11 development prerequisites for ESYCOD NextGen
+    Installs all native Windows 10/11 development prerequisites for QPack
     (Zero Docker, Zero WSL).
 .DESCRIPTION
     Uses winget to install PowerShell 7, Git, Eclipse Temurin JDK 25 LTS,

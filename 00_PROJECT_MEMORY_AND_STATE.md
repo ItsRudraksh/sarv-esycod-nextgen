@@ -1,4 +1,4 @@
-# ESYCOD NextGen — Project Memory, Architecture Ledger & Execution State
+# QPack — Project Memory, Architecture Ledger & Execution State
 
 **Last Updated**: 2026-12-10
 **Current Phase**: **Phase 5 Delivered — ALL PHASES (0–5) COMPLETE & PRODUCTION READY** (OWASP Hardening, 6-Viewport iPhone Duo QA, Legacy MySQL-to-PostgreSQL ETL Migration & Hostinger Caddy TLS Go-Live)
@@ -10,15 +10,15 @@
 ## 1. Locked Environment & Platform Rules (STRICT)
 
 - **100% Native Windows 10/11 Development**: ZERO Docker, ZERO WSL, ZERO Testcontainers. All automation scripts are PowerShell 7+ (`#Requires -Version 7.0`).
-- **Workspace**: `C:\Coding\Sarv\esycod-nextgen` | **Drive Plan Folder**: `C:\Coding\Sarv\ESYCOD_NextGen_Dev_Plan`
+- **Workspace**: `C:\Coding\Sarv\qpack-nextgen` | **Drive Plan Folder**: `C:\Coding\Sarv\QPack_NextGen_Dev_Plan`
 - **Backend**: Java 25 LTS • Spring Boot `4.2.0` • Spring Security 7 • Hibernate ORM `7.4.15` (`ddl-auto: validate`, `open-in-view: false`) • Jackson 3 (`tools.jackson.databind.json.JsonMapper`, NEVER `com.fasterxml.jackson`) • Flyway 11 • jOOQ (`DSLContext`) • OpenPDF `2.0.3` • ZXing `3.5.3`
-- **Database**: PostgreSQL `18.0` (native Windows service `postgresql-x64-18`, Flyway schema `V1__init_esycod_schema.sql`)
+- **Database**: PostgreSQL `18.0` (native Windows service `postgresql-x64-18`, Flyway schema `V1__init_qpack_schema.sql`)
 - **Frontend**: Node.js 24 LTS • pnpm 10 • Vite `8.4` • React `19.2` • TypeScript `5.8` • Tailwind CSS v4 (`@tailwindcss/vite`) • TanStack (`Router`, `Query`, `Table`, `Form`, `Virtual` — no Zustand) • shadcn/ui (`new-york`, `components.json`, Radix + CVA + `cmdk`) • `html5-qrcode` • Playwright `1.59`
 - **Design & Responsive Contract**: Sarv Biolabs Clinical (`#01AFEF` cyan accent, `#0077A8` WCAG AA primary, `#FFFFFF`/`#F8FAFC` surfaces, `#0F172A` slate text, `Manrope` + `JetBrains Mono`), zero `screen.width`, zero `100vh`, zero `dangerouslySetInnerHTML`, zero horizontal overflow across all 6 iPhone Duo & Desktop viewports (`382×580`, `594×368`, `385×571`, `669×867`, `951×585`, `1440×900`).
 
 ---
 
-## 2. Backend Module & API Map (`backend/src/main/java/com/esycod/platform/`)
+## 2. Backend Module & API Map (`backend/src/main/java/com/qpack/platform/`)
 
 | Package | Key Classes | Endpoints & Responsibilities |
 |---|---|---|
@@ -40,10 +40,10 @@
 
 ## 3. Production Deployment & Legacy ETL Assets
 
-- **`deploy/Caddyfile`**: Caddy 2.11+ production reverse proxy for `sarv.esycod.com` with automatic Let's Encrypt TLS 1.3 + HTTP/3, strict OWASP headers + Google Fonts CSP, `/api/*` proxy to `127.0.0.1:8080`, `/actuator/*` 404 block, SPA fallback for `/verify/$sscc` and all frontend routes, and structured JSON access logging.
-- **`deploy/esycod-api.service`**: Hardened Linux `systemd` service unit running Java 25 with ZGC (`-XX:+UseZGC`), `EnvironmentFile=/etc/esycod/api.env`, and strict sandboxing (`NoNewPrivileges`, `ProtectSystem=strict`, `PrivateTmp`).
-- **`deploy/api.env.example`**: Documented production environment variable template (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `ESYCOD_QR_PRIVATE_KEY_B64`, `ESYCOD_QR_PUBLIC_KEY_B64`, `ESYCOD_QR_KEY_ID`, `SPRING_PROFILES_ACTIVE=prod`).
-- **`deploy/deploy-hostinger.sh`**: Hostinger Ubuntu 24.04/26.04 LTS atomic release script with JAR backup, `frontend/dist` sync, `caddy validate` + reload, `esycod-api.service` restart, `/actuator/health/readiness` polling, and automatic rollback on failure.
+- **`deploy/Caddyfile`**: Caddy 2.11+ production reverse proxy for `qpack.sarvbiolabs.com` with automatic Let's Encrypt TLS 1.3 + HTTP/3, strict OWASP headers + Google Fonts CSP, `/api/*` proxy to `127.0.0.1:8080`, `/actuator/*` 404 block, SPA fallback for `/verify/$sscc` and all frontend routes, and structured JSON access logging.
+- **`deploy/qpack-api.service`**: Hardened Linux `systemd` service unit running Java 25 with ZGC (`-XX:+UseZGC`), `EnvironmentFile=/etc/qpack/api.env`, and strict sandboxing (`NoNewPrivileges`, `ProtectSystem=strict`, `PrivateTmp`).
+- **`deploy/api.env.example`**: Documented production environment variable template (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `QPACK_QR_PRIVATE_KEY_B64`, `QPACK_QR_PUBLIC_KEY_B64`, `QPACK_QR_KEY_ID`, `SPRING_PROFILES_ACTIVE=prod`).
+- **`deploy/deploy-hostinger.sh`**: Hostinger Ubuntu 24.04/26.04 LTS atomic release script with JAR backup, `frontend/dist` sync, `caddy validate` + reload, `qpack-api.service` restart, `/actuator/health/readiness` polling, and automatic rollback on failure.
 - **`scripts/migrate-legacy.ps1`**: Native Windows PowerShell 7+ (`#Requires -Version 7.0`) deterministic legacy MySQL-to-PostgreSQL ETL script with `-DryRun` (default) and `-Apply` modes, HTML/XSS stripping, 19-char UPIC normalization, `Net = Gross - Tare` container weight validation, chunked `psql \copy` archival for 162,159+ `activity_logs` -> `audit_events`, and JSON reconciliation report output (`etl-reconciliation-report.json`).
 
 ---
@@ -61,18 +61,18 @@
 
 ## 5. Phase Completion Tracker & Git History
 
-- [x] **Phase 0**: Native Windows 10/11 Bootstrap, PostgreSQL 18 + Flyway `V1__init_esycod_schema.sql`, Health Check
+- [x] **Phase 0**: Native Windows 10/11 Bootstrap, PostgreSQL 18 + Flyway `V1__init_qpack_schema.sql`, Health Check
 - [x] **Phase 1 (`06fd165`)**: Session/CSRF Auth, 2-Layer RBAC, Idle Lock, Users, Manufacturers, Catalog, Products & 19-Char UPIC
 - [x] **Phase 2 (`12f54e7` / `f380cb5`)**: 5-State Batch Lifecycle, Container Weight Grid & GWQ Precision, QA Checklists, 21 CFR Part 11 E-Signatures
 - [x] **Phase 3 (`719e42b`)**: Ed25519 Signed 14-Field QR Engine, Controlled Label PDF (`F/QA/058/02-02`) & Zebra ZPL Print Center, Packing Slip PDF, Audited Reprints with E-Signature, Internal QR Scanner, Public Regulator `/verify/$sscc` Portal
 - [x] **Phase 3.5 (`7d5ea8c`) & Phase 3.6 (`77b6976`)**: Strict Dev-Only Live In-Browser E2E Phase Test Runner HUD + Tab Recording + Automatic 5-State Dev Seeder + Persistent Dev Ed25519 Keypair + Docs Sync
 - [x] **Phase 4 (`2bc5e4f`)**: jOOQ Immutable Audit Trail Explorer (keyset pagination, recursive JSONB diff viewer, streaming CSV export with CWE-1236 formula guard), Global Search & `Ctrl+K` Command Palette (`cmdk` + shadcn `Command`/`Separator`), Operations Bento Dashboard, Print Center/Scanner UX fix on `/batches`, Phase 4 Live E2E & Playwright spec
-- [x] **Phase 5 (Current — Production Ready)**: OWASP Security Headers & Prod Cookie/HSTS Hardening (`SecurityConfig`, `application-prod.yml`, `SecurityHardeningTest`), Full 6-Viewport iPhone Duo Playwright Production QA Suite (`e2e/phase5-production-qa.spec.ts`), Dev Live E2E Phase 5 checks (`Test Full (Ph 1–5)`), Deterministic Legacy MySQL-to-PostgreSQL ETL Script (`scripts/migrate-legacy.ps1`), and Hostinger Ubuntu Caddy TLS + systemd Deployment Suite (`deploy/Caddyfile`, `deploy/esycod-api.service`, `deploy/api.env.example`, `deploy/deploy-hostinger.sh`)
+- [x] **Phase 5 (Current — Production Ready)**: OWASP Security Headers & Prod Cookie/HSTS Hardening (`SecurityConfig`, `application-prod.yml`, `SecurityHardeningTest`), Full 6-Viewport iPhone Duo Playwright Production QA Suite (`e2e/phase5-production-qa.spec.ts`), Dev Live E2E Phase 5 checks (`Test Full (Ph 1–5)`), Deterministic Legacy MySQL-to-PostgreSQL ETL Script (`scripts/migrate-legacy.ps1`), and Hostinger Ubuntu Caddy TLS + systemd Deployment Suite (`deploy/Caddyfile`, `deploy/qpack-api.service`, `deploy/api.env.example`, `deploy/deploy-hostinger.sh`)
 
 
 ## Phase 6: Deep Audit Remediation, Radix shadcn/ui Parity, Spring Session JDBC & Cross-Browser QR Fallback (Completed 2026-12-10)
 - **RBAC Security Closure**: Added `@PreAuthorize("@perm.canManageBatch(authentication)")` to `POST /api/v1/batches/{batchId}/verify-qr` in `VerificationController.java`, blocking `VIEW_ONLY` users from mutating QR verifications, with JUnit 5 tests in `SecurityHardeningTest.java`.
-- **PostgreSQL Persistent Sessions & OpenAPI 3.1**: Added `spring-boot-starter-session-jdbc` + `springdoc-openapi-starter-webmvc-ui:3.2.1` (Spring Boot 4.2 / Jackson 3 native; disabled in `application-prod.yml`). Added Flyway `V2__phase6_spring_session_and_uoms.sql` creating `SPRING_SESSION` / `SPRING_SESSION_ATTRIBUTES` tables and seeding the remaining 40 ISO UOM codes (45 total: 5 Active + 40 Inactive matching `ESYCOD_Platform_Deep_Study_Report.pdf` §3.1 & §9.2).
+- **PostgreSQL Persistent Sessions & OpenAPI 3.1**: Added `spring-boot-starter-session-jdbc` + `springdoc-openapi-starter-webmvc-ui:3.2.1` (Spring Boot 4.2 / Jackson 3 native; disabled in `application-prod.yml`). Added Flyway `V2__phase6_spring_session_and_uoms.sql` creating `SPRING_SESSION` / `SPRING_SESSION_ATTRIBUTES` tables and seeding the remaining 40 ISO UOM codes (45 total: 5 Active + 40 Inactive matching `QPack_Platform_Deep_Study_Report.pdf` §3.1 & §9.2).
 - **Cross-Browser QR Scanner & Label Photo Upload**: Upgraded `ScannerPage.tsx` with automatic `html5-qrcode` live-camera fallback for Safari/iPhone Duo/Firefox + `<input type="file" accept="image/*">` printed label photo decoding & `< 150 KB` WebP forensic proof capture.
 - **Full Radix shadcn/ui Primitives**: Upgraded `checkbox.tsx`, `label.tsx`, `tabs.tsx`, and `select.tsx` to real `@radix-ui/react-*` primitives (`@radix-ui/react-checkbox`, `@radix-ui/react-label`, `@radix-ui/react-tabs`, `@radix-ui/react-select`).
 - **Impeccable & Emil Design Engineering Craft + TanStack Form**: Removed the last `transition-all` (`LiveTestRunnerHud.tsx`), added `active:scale-[0.97]` tactile press feedback (`button.tsx`), added global `Ctrl+S` / `Cmd+S` save shortcut (`useSaveShortcut.ts`), expanded `@container` queries (`ManufacturersPage`, `BatchListPage`, `ProductsPage`, `ScannerPage`), and wired `@tanstack/react-form` into `ManufacturersPage.tsx`.

@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 <#
 .SYNOPSIS
-    Starts the complete ESYCOD NextGen native Windows dev stack:
+    Starts the complete QPack native Windows dev stack:
     PostgreSQL 18 Service + Spring Boot 4.2 (Java 25) + Vite 8.4 (React 19).
 .DESCRIPTION
     Zero Docker, Zero WSL. Supports phase locking for staged company demos
@@ -89,7 +89,7 @@ $env:SPRINGDOC_SWAGGER_UI_ENABLED = $swaggerVal
 $env:SPRINGDOC_API_DOCS_ENABLED   = $swaggerVal
 
 Write-Host ""
-Write-Host "  ESYCOD NextGen Launch Configuration" -ForegroundColor Cyan
+Write-Host "  QPack Launch Configuration" -ForegroundColor Cyan
 Write-Host "  -----------------------------------" -ForegroundColor DarkGray
 Write-Host "  Phase Lock    : Phase 1 -> $MaxPhase" -ForegroundColor White
 Write-Host "  Debug Mode    : $debugVal (Live Tester & Seed Dev Data)" -ForegroundColor White
@@ -133,12 +133,12 @@ pnpm dev --port $FrontendPort
     $backendEncoded  = ConvertTo-EncodedPwshCommand $backendScript
     $frontendEncoded = ConvertTo-EncodedPwshCommand $frontendScript
 
-    & wt -w 0 new-tab --title "ESYCOD API (Spring Boot 4.2)" -d $absBackend pwsh -NoExit -EncodedCommand $backendEncoded `; split-pane -V --title "ESYCOD Web (Phase $MaxPhase)" -d $absFrontend pwsh -NoExit -EncodedCommand $frontendEncoded
+    & wt -w 0 new-tab --title "QPack API (Spring Boot 4.2)" -d $absBackend pwsh -NoExit -EncodedCommand $backendEncoded `; split-pane -V --title "QPack Web (Phase $MaxPhase)" -d $absFrontend pwsh -NoExit -EncodedCommand $frontendEncoded
     return
 }
 
 Write-Host "==> Starting Spring Boot 4.2 API and Vite 8.4 UI..." -ForegroundColor Cyan
-$apiJob = Start-ThreadJob -Name 'esycod-api' -ScriptBlock {
+$apiJob = Start-ThreadJob -Name 'qpack-api' -ScriptBlock {
     param($dir, $swagger)
     $env:SPRINGDOC_SWAGGER_UI_ENABLED = $swagger
     $env:SPRINGDOC_API_DOCS_ENABLED   = $swagger
@@ -146,7 +146,7 @@ $apiJob = Start-ThreadJob -Name 'esycod-api' -ScriptBlock {
     & .\mvnw.cmd spring-boot:run 2>&1
 } -ArgumentList $absBackend, $swaggerVal
 
-$webJob = Start-ThreadJob -Name 'esycod-web' -ScriptBlock {
+$webJob = Start-ThreadJob -Name 'qpack-web' -ScriptBlock {
     param($dir, $port, $phase, $dbg, $rec)
     $env:VITE_MAX_PHASE       = "$phase"
     $env:VITE_DEBUG_MODE      = $dbg

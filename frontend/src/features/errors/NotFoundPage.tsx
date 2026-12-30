@@ -21,7 +21,7 @@ export function NotFoundPage() {
           </div>
           <div className="leading-tight">
             <div className="text-sm font-bold tracking-tight text-foreground">
-              ESYCOD
+              QPack
             </div>
             <div className="text-[11px] font-medium text-muted-foreground">
               Sarv Biolabs
@@ -44,7 +44,7 @@ export function NotFoundPage() {
               Page not found
             </CardTitle>
             <CardDescription className="max-w-sm text-sm leading-relaxed">
-              The link you opened doesn&apos;t match an active screen in ESYCOD.
+              The link you opened doesn&apos;t match an active screen in QPack.
               It may have been moved, or the address has a typo.
             </CardDescription>
           </CardHeader>

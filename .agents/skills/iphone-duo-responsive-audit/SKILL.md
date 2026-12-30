@@ -1,6 +1,6 @@
 ---
 name: iphone-duo-responsive-audit
-description: Audits ESYCOD NextGen UI screens for full multi-device and Apple iPhone Duo (Safari 27.1 foldable) responsiveness before marking any frontend task complete.
+description: Audits QPack UI screens for full multi-device and Apple iPhone Duo (Safari 27.1 foldable) responsiveness before marking any frontend task complete.
 ---
 
 # iPhone Duo & Multi-Device Responsive Audit
