@@ -8,7 +8,7 @@
     - Optionally wipes & recreates PostgreSQL database `qpack_prod` (and drops legacy `esycod_prod`), rotating DB password and Java 25 Ed25519 QR signing keys.
     - Pulls latest `main`, builds Spring Boot 4.2 JAR (Java 25) and Vite 8.4 frontend (`MaxPhase=5`, `DebugMode=false`, `EnableRecorder=false`).
     - Writes hardened `C:\qpack\config\application.properties` with true HTTPS flags (`Secure` session/CSRF cookies + HSTS) and locked ACLs.
-    - Writes `C:\qpack\qpack.caddy` for `qpack.sarvbiolabs.com` (automatic Let's Encrypt TLS 1.3 + HTTP->HTTPS redirect + HSTS + SPA `/verify/$sscc`), removes legacy `esycod.caddy` import, validates, and reloads Caddy with zero downtime.
+    - Writes `C:\qpack\qpack.caddy` for `qpack.sarvbiolabs.com` (automatic Let's Encrypt TLS 1.3 + HTTP->HTTPS redirect + HSTS + SPA `/verify/:sscc`), removes legacy `esycod.caddy` import, validates, and reloads Caddy with zero downtime.
     - Registers clean direct `jdk-25.0.5.1\bin\java.exe` Scheduled Task `qpack-api` + daily 02:00 AM `pg_dump` task `qpack-pg-backup`.
     - Runs live internal + HTTPS health and security probes.
 .EXAMPLE
@@ -358,7 +358,7 @@ $Domain {
     }
     header @hashedAssets Cache-Control "public, max-age=31536000, immutable"
 
-    # Serve QPack React SPA (including /verify/$sscc public QR verification page)
+    # Serve QPack React SPA (including /verify/:sscc public QR verification page)
     handle {
         root * $($webDir -replace '\\','/')
         try_files {path} /index.html
