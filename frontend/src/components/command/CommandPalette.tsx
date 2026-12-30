@@ -17,6 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import { apiFetch } from "../../lib/api";
+import { isPhaseEnabled, type AppPhase } from "../../lib/runtimeConfig";
 import type { GlobalSearchResponse, UserProfile } from "../../lib/types";
 import { Badge } from "../ui/badge";
 import {
@@ -52,12 +53,14 @@ interface QuickActionItem {
     | "/users";
   shortcut?: string;
   icon: ComponentType<{ className?: string }>;
+  minPhase: AppPhase;
   roles?: string[];
 }
 
 const QUICK_ACTIONS: QuickActionItem[] = [
   {
     id: "nav-dashboard",
+    minPhase: 1,
     label: "Dashboard",
     keywords: "home overview kpi metrics",
     to: "/",
@@ -66,6 +69,7 @@ const QUICK_ACTIONS: QuickActionItem[] = [
   },
   {
     id: "nav-batches",
+    minPhase: 2,
     label: "Batches & QA Queue",
     keywords: "batches production qa approve print scan",
     to: "/batches",
@@ -74,6 +78,7 @@ const QUICK_ACTIONS: QuickActionItem[] = [
   },
   {
     id: "nav-batch-new",
+    minPhase: 2,
     label: "New Production Batch",
     keywords: "new batch create containers weights",
     to: "/batches/new",
@@ -82,6 +87,7 @@ const QUICK_ACTIONS: QuickActionItem[] = [
   },
   {
     id: "nav-checklists",
+    minPhase: 2,
     label: "QA Checklists",
     keywords: "checklists gmp inspection templates",
     to: "/checklists",
@@ -89,6 +95,7 @@ const QUICK_ACTIONS: QuickActionItem[] = [
   },
   {
     id: "nav-products",
+    minPhase: 1,
     label: "Products",
     keywords: "products upic formulations api",
     to: "/products",
@@ -96,6 +103,7 @@ const QUICK_ACTIONS: QuickActionItem[] = [
   },
   {
     id: "nav-manufacturers",
+    minPhase: 1,
     label: "Manufacturers",
     keywords: "manufacturers sites license gst",
     to: "/manufacturers",
@@ -103,6 +111,7 @@ const QUICK_ACTIONS: QuickActionItem[] = [
   },
   {
     id: "nav-catalog",
+    minPhase: 1,
     label: "Catalog & Units",
     keywords: "catalog uom categories product types",
     to: "/catalog",
@@ -110,6 +119,7 @@ const QUICK_ACTIONS: QuickActionItem[] = [
   },
   {
     id: "nav-audit",
+    minPhase: 4,
     label: "Audit Trail",
     keywords: "audit trail logs compliance history csv",
     to: "/audit",
@@ -119,6 +129,7 @@ const QUICK_ACTIONS: QuickActionItem[] = [
   },
   {
     id: "nav-users",
+    minPhase: 1,
     label: "Users & Access",
     keywords: "users roles permissions unlock accounts admin",
     to: "/users",
@@ -177,6 +188,7 @@ export function CommandPalette({
   const visibleQuickActions = useMemo(() => {
     const q = query.trim().toLowerCase();
     return QUICK_ACTIONS.filter((item) => {
+      if (!isPhaseEnabled(item.minPhase)) return false;
       if (item.roles && (!user || !item.roles.includes(user.groupCode))) {
         return false;
       }
@@ -237,7 +249,7 @@ export function CommandPalette({
         {results && results.batches && results.batches.length > 0 && (
           <CommandGroup heading={`Batches (${results.batches.length})`}>
             {results.batches.map((item) => {
-              const isPrintable = item.status === 3 || item.status === 4;
+              const isPrintable = isPhaseEnabled(3) && (item.status === 3 || item.status === 4);
               const batchIdStr = String(item.batchId ?? item.id);
               return (
                 <div key={`batch-wrap-${item.id}`} className="space-y-0.5">

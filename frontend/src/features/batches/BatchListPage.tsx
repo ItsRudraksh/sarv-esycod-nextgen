@@ -26,6 +26,7 @@ import {
   type BatchStatusCode,
   type BatchSummary,
 } from '../../lib/types';
+import { isPhaseEnabled } from '../../lib/runtimeConfig';
 import { cn, formatDate } from '../../lib/utils';
 import { useProducts } from '../master-data/masterDataQueries';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -198,7 +199,7 @@ export function BatchListPage() {
         cell: (info) => {
           const row = info.row.original;
           return (
-            <div className="space-y-0.5 font-mono-tabular text-xs">
+            <div className="space-y-0.5 whitespace-nowrap font-mono-tabular text-xs">
               <p className="font-medium text-foreground">{formatDate(row.mfgDate)}</p>
               <p className="text-muted-foreground">
                 {row.expiryDate
@@ -217,7 +218,7 @@ export function BatchListPage() {
           const row = info.row.original;
           const dp = Math.min(4, Math.max(1, row.uomPrecision ?? 3));
           return (
-            <div className="space-y-0.5 font-mono-tabular text-xs">
+            <div className="space-y-0.5 whitespace-nowrap font-mono-tabular text-xs">
               <p className="font-bold text-foreground">{row.batchSize.toFixed(dp)}</p>
               <p className="text-muted-foreground">
                 {row.containerCount} {row.containerCount === 1 ? 'container' : 'containers'}
@@ -278,7 +279,7 @@ export function BatchListPage() {
                 </Tooltip>
               )}
 
-              {(row.status === 3 || row.status === 4) && (
+              {isPhaseEnabled(3) && (row.status === 3 || row.status === 4) && (
                 <>
                   <Tooltip>
                     <TooltipTrigger asChild>
@@ -323,16 +324,24 @@ export function BatchListPage() {
     [selectedBatchId],
   );
 
+  const showDualPane = selectedBatchId !== null;
+
+  const columnVisibility = useMemo(
+    () => ({
+      mfgDate: !showDualPane,
+      batchSize: !showDualPane,
+    }),
+    [showDualPane],
+  );
+
   const table = useReactTable({
     data: batches,
     columns,
-    state: { sorting },
+    state: { sorting, columnVisibility },
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
   });
-
-  const showDualPane = selectedBatchId !== null;
 
   return (
     <div className="@container space-y-5">
@@ -673,7 +682,7 @@ export function BatchListPage() {
                             </Link>
                           </Button>
                         )}
-                        {(item.status === 3 || item.status === 4) && (
+                        {isPhaseEnabled(3) && (item.status === 3 || item.status === 4) && (
                           <>
                             <Button asChild variant="outline" className="flex-1">
                               <Link

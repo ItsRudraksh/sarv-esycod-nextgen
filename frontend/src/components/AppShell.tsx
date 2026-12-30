@@ -16,6 +16,7 @@ import {
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
+import { isPhaseEnabled, type AppPhase } from "../lib/runtimeConfig";
 import { cn } from "../lib/utils";
 import { useCurrentUser, useLogout } from "../features/auth/authQueries";
 import { IdleLockModal } from "../features/auth/IdleLockModal";
@@ -49,18 +50,19 @@ interface NavItem {
     | "/users";
   label: string;
   icon: ComponentType<{ className?: string }>;
+  minPhase: AppPhase;
   roles?: string[];
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/batches", label: "Batches", icon: FlaskConical },
-  { to: "/checklists", label: "QA Checklists", icon: ClipboardCheck },
-  { to: "/products", label: "Products", icon: Package },
-  { to: "/manufacturers", label: "Manufacturers", icon: Building2 },
-  { to: "/catalog", label: "Catalog", icon: Layers },
-  { to: "/audit", label: "Audit Trail", icon: ScrollText, roles: ["ADMIN", "MANAGER"] },
-  { to: "/users", label: "Users & Access", icon: Users, roles: ["ADMIN"] },
+  { to: "/", label: "Dashboard", icon: LayoutDashboard, minPhase: 1 },
+  { to: "/batches", label: "Batches", icon: FlaskConical, minPhase: 2 },
+  { to: "/checklists", label: "QA Checklists", icon: ClipboardCheck, minPhase: 2 },
+  { to: "/products", label: "Products", icon: Package, minPhase: 1 },
+  { to: "/manufacturers", label: "Manufacturers", icon: Building2, minPhase: 1 },
+  { to: "/catalog", label: "Catalog", icon: Layers, minPhase: 1 },
+  { to: "/audit", label: "Audit Trail", icon: ScrollText, minPhase: 4, roles: ["ADMIN", "MANAGER"] },
+  { to: "/users", label: "Users & Access", icon: Users, minPhase: 1, roles: ["ADMIN"] },
 ];
 
 export function AppShell() {
@@ -73,8 +75,11 @@ export function AppShell() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
 
+  const globalSearchEnabled = isPhaseEnabled(4);
   const visibleNavItems = NAV_ITEMS.filter(
-    (item) => !item.roles || (user?.groupCode ? item.roles.includes(user.groupCode) : false),
+    (item) =>
+      isPhaseEnabled(item.minPhase) &&
+      (!item.roles || (user?.groupCode ? item.roles.includes(user.groupCode) : false)),
   );
 
   function isActivePath(target: NavItem["to"]): boolean {
@@ -191,21 +196,23 @@ export function AppShell() {
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon-sm"
-                onClick={() => setCommandOpen(true)}
-                aria-label="Open quick search"
-                data-testid="mobile-search-trigger"
-              >
-                <Search className="size-4" aria-hidden="true" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom">Quick search (Ctrl+K)</TooltipContent>
-          </Tooltip>
+          {globalSearchEnabled && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-sm"
+                  onClick={() => setCommandOpen(true)}
+                  aria-label="Open quick search"
+                  data-testid="mobile-search-trigger"
+                >
+                  <Search className="size-4" aria-hidden="true" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">Quick search (Ctrl+K)</TooltipContent>
+            </Tooltip>
+          )}
           <ThemeToggle />
           {user && (
             <Badge variant="cyan" className="max-w-24 truncate">
@@ -302,7 +309,8 @@ export function AppShell() {
           <ThemeToggle />
         </div>
 
-        {/* Global Search Trigger (Ctrl+K) */}
+        {/* Global Search Trigger (Ctrl+K — Phase 4+) */}
+        {globalSearchEnabled && (
         <div className="border-b border-border p-2">
           <Tooltip>
             <TooltipTrigger asChild>
@@ -342,6 +350,7 @@ export function AppShell() {
             </TooltipContent>
           </Tooltip>
         </div>
+        )}
 
         {/* Navigation Links */}
         <nav aria-label="Main navigation" className="flex-1 space-y-1 overflow-y-auto p-2">
@@ -456,7 +465,7 @@ export function AppShell() {
         </div>
       </main>
 
-      <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} user={user} />
+      {globalSearchEnabled && <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} user={user} />}
       {user && <IdleLockModal user={user} />}
     </div>
   );

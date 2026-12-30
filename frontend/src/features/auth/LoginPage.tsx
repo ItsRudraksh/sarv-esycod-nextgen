@@ -9,6 +9,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { ApiError } from "../../lib/api";
+import { DEBUG_MODE } from "../../lib/runtimeConfig";
 import { ThemeToggle } from "../../components/ThemeToggle";
 import { Alert, AlertDescription, AlertTitle } from "../../components/ui/alert";
 import { Badge } from "../../components/ui/badge";
@@ -301,7 +302,7 @@ export function LoginPage() {
           </div>
 
           {/* Dev-only quick-fill persona bar */}
-          {import.meta.env.DEV && (
+          {DEBUG_MODE && (
             <div className="rounded-xl border border-dashed border-sarv-cyan/50 bg-card p-4">
               <div className="mb-2.5 flex items-center justify-between gap-2">
                 <p className="text-xs font-bold uppercase tracking-wider text-primary">

@@ -27,6 +27,7 @@ import { PrintCenterPage } from "./features/print/PrintCenterPage";
 import { ScannerPage } from "./features/scanner/ScannerPage";
 import { UsersPage } from "./features/users/UsersPage";
 import { PublicVerifyPage } from "./features/verify/PublicVerifyPage";
+import { DEBUG_MODE, isPhaseEnabled } from "./lib/runtimeConfig";
 import type { BatchStatusCode } from "./lib/types";
 
 export interface RouterContext {
@@ -37,7 +38,7 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
   component: () => (
     <LiveTestRunnerProvider>
       <Outlet />
-      {import.meta.env.DEV && <LiveTestRunnerHud />}
+      {DEBUG_MODE && <LiveTestRunnerHud />}
     </LiveTestRunnerProvider>
   ),
   notFoundComponent: NotFoundPage,
@@ -90,6 +91,11 @@ const dashboardRoute = createRoute({
 const batchesRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: "/batches",
+  beforeLoad: () => {
+    if (!isPhaseEnabled(2)) {
+      throw redirect({ to: "/" });
+    }
+  },
   validateSearch: (search: Record<string, unknown>): BatchListSearchParams => {
     const rawStatus = Number(search.status);
     const status =
@@ -113,30 +119,55 @@ const batchesRoute = createRoute({
 const batchNewRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: "/batches/new",
+  beforeLoad: () => {
+    if (!isPhaseEnabled(2)) {
+      throw redirect({ to: "/" });
+    }
+  },
   component: BatchWorkbenchPage,
 });
 
 const batchEditRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: "/batches/$batchId/edit",
+  beforeLoad: () => {
+    if (!isPhaseEnabled(2)) {
+      throw redirect({ to: "/" });
+    }
+  },
   component: BatchWorkbenchPage,
 });
 
 const batchPrintRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: "/batches/$batchId/print",
+  beforeLoad: () => {
+    if (!isPhaseEnabled(3)) {
+      throw redirect({ to: "/" });
+    }
+  },
   component: PrintCenterPage,
 });
 
 const batchScanRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: "/batches/$batchId/scan",
+  beforeLoad: () => {
+    if (!isPhaseEnabled(3)) {
+      throw redirect({ to: "/" });
+    }
+  },
   component: ScannerPage,
 });
 
 const publicVerifyRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/verify/$sscc",
+  beforeLoad: () => {
+    if (!isPhaseEnabled(3)) {
+      throw redirect({ to: "/" });
+    }
+  },
   validateSearch: (search: Record<string, unknown>): { s?: string } => ({
     s: typeof search.s === "string" ? search.s : undefined,
   }),
@@ -146,6 +177,11 @@ const publicVerifyRoute = createRoute({
 const checklistsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: "/checklists",
+  beforeLoad: () => {
+    if (!isPhaseEnabled(2)) {
+      throw redirect({ to: "/" });
+    }
+  },
   component: ChecklistsPage,
 });
 
@@ -171,6 +207,9 @@ const auditRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: "/audit",
   beforeLoad: ({ context }) => {
+    if (!isPhaseEnabled(4)) {
+      throw redirect({ to: "/" });
+    }
     const role = context.user.groupCode;
     if (role !== "ADMIN" && role !== "MANAGER") {
       throw redirect({ to: "/" });

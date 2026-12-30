@@ -11,6 +11,32 @@ import "./index.css";
 
 applyInitialTheme();
 
+// In dev mode, proactively unregister any stale PWA service workers left over
+// from prior production/preview builds so cached bundles never hijack -MaxPhase demos.
+if (import.meta.env.DEV && typeof window !== "undefined" && "serviceWorker" in navigator) {
+  navigator.serviceWorker
+    .getRegistrations()
+    .then((registrations) => {
+      registrations.forEach((registration) => {
+        void registration.unregister();
+      });
+    })
+    .catch(() => {});
+
+  if ("caches" in window) {
+    caches
+      .keys()
+      .then((keys) => {
+        keys
+          .filter((k) => k.includes("workbox") || k.includes("precache"))
+          .forEach((k) => {
+            void caches.delete(k);
+          });
+      })
+      .catch(() => {});
+  }
+}
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -30,7 +56,7 @@ createRoot(document.getElementById("root")!).render(
         <QueryClientProvider client={queryClient}>
           <RouterProvider router={router} />
           <Toaster position="bottom-right" richColors closeButton />
-          <PwaUpdatePrompt />
+          {!import.meta.env.DEV && <PwaUpdatePrompt />}
         </QueryClientProvider>
       </TooltipProvider>
     </ThemeProvider>

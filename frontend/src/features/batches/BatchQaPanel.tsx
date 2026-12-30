@@ -27,6 +27,7 @@ import {
   type BatchStatusCode,
   type ESignaturePayload,
 } from '../../lib/types';
+import { isPhaseEnabled } from '../../lib/runtimeConfig';
 import { cn, formatDate, formatDateTime } from '../../lib/utils';
 import { useCurrentUser } from '../auth/authQueries';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -413,7 +414,7 @@ export function BatchQaPanel({ batchId, onClose, inSheet = false }: BatchQaPanel
         </dl>
 
         {/* Direct Print Center & QR Scanner Action Strip for Approved / Verified Batches */}
-        {(batch.status === 3 || batch.status === 4) && (
+        {isPhaseEnabled(3) && (batch.status === 3 || batch.status === 4) && (
           <div
             data-testid="qa-panel-print-strip"
             className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-primary/25 bg-sarv-cyan-soft/45 px-3 py-2"
