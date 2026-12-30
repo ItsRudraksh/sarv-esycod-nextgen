@@ -280,9 +280,9 @@ export function BatchQaPanel({ batchId, onClose, inSheet = false }: BatchQaPanel
   const precision = batch.uomPrecision ?? 3;
 
   return (
-    <div className="flex h-full min-w-0 flex-col bg-card">
+    <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-card">
       {/* Header */}
-      <div className="border-b border-border px-4 py-3.5">
+      <div className="shrink-0 border-b border-border px-4 py-3.5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -436,7 +436,7 @@ export function BatchQaPanel({ batchId, onClose, inSheet = false }: BatchQaPanel
       </div>
 
       {/* Scrollable Tabbed Body */}
-      <div className="flex-1 overflow-y-auto px-4 py-3.5">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3.5">
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="w-full justify-start">
             <TabsTrigger value="containers">
@@ -883,7 +883,7 @@ export function BatchQaPanel({ batchId, onClose, inSheet = false }: BatchQaPanel
 
       {/* Workflow Footer */}
       {!isScrapped && batch.status !== 4 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-surface px-4 py-3">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-surface px-4 py-3">
           <div className="flex flex-wrap items-center gap-2">
             {batch.status === 1 && canSubmitQa && (
               <Button

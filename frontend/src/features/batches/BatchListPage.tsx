@@ -279,7 +279,7 @@ export function BatchListPage() {
                 </Tooltip>
               )}
 
-              {isPhaseEnabled(3) && (row.status === 3 || row.status === 4) && (
+              {selectedBatchId === null && isPhaseEnabled(3) && (row.status === 3 || row.status === 4) && (
                 <>
                   <Tooltip>
                     <TooltipTrigger asChild>
